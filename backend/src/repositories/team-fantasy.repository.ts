@@ -84,6 +84,13 @@ export class TeamFantasyRepository {
         return repository.save(repository.create(data));
     }
 
+    // Adds the points (also negative) and the money of a closed matchday
+    async addMatchdayResult(id: number, points: number, reward: number, manager: EntityManager): Promise<void> {
+        const repository = this.repo(manager);
+        if (points !== 0) await repository.increment({id}, 'totalPoints', points);
+        if (reward !== 0) await repository.increment({id}, 'budget', reward);
+    }
+
     save(teamFantasy: TeamFantasy): Promise<TeamFantasy> {
         return this.repository.save(teamFantasy);
     }

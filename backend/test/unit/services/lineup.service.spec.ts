@@ -1,5 +1,6 @@
 import { BadRequestException, ConflictException, NotFoundException } from "@nestjs/common";
-import { availableMatchdays, LineupService } from "../../../src/services/lineup.service";
+import { LineupService } from "../../../src/services/lineup.service";
+import { availableMatchdays } from "../../../src/services/matchday-rules";
 
 jest.mock('../../../src/repositories/lineup.repository', () => ({LineupRepository: class LineupRepository {}}));
 jest.mock('../../../src/repositories/player-property.repository', () => ({

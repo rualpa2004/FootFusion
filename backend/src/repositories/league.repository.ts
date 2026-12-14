@@ -38,6 +38,20 @@ export class LeagueRepository {
         return manager.getRepository(League).findOne({where: {joinCode}, lock: {mode: 'pessimistic_write'}});
     }
 
+    // Leagues with their competitions and scoring settings, to close their matchdays
+    findAllWithSettings(): Promise<League[]> {
+        return this.repository.find({relations: {competitions: true, scoring: true}});
+    }
+
+    // Locks the league row until the transaction ends, so a matchday is never closed twice at the same time
+    findByIdForUpdate(id: number, manager: EntityManager): Promise<League | null> {
+        return manager.getRepository(League).findOne({where: {id}, lock: {mode: 'pessimistic_write'}});
+    }
+
+    async setLastClosedMatchday(id: number, matchday: number, manager: EntityManager): Promise<void> {
+        await manager.getRepository(League).update({id}, {lastClosedMatchday: matchday});
+    }
+
     existsByJoinCode(joinCode: string, manager?: EntityManager): Promise<boolean> {
         return this.repo(manager).exists({where: {joinCode}});
     }

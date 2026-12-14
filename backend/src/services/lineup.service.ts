@@ -9,17 +9,11 @@ import { TeamFantasy } from "../entities/team-fantasy.entity";
 import { PositionGroup } from "../config/league.constants";
 import { LeagueAccessService } from "./league-access.service";
 import { MatchdayCalendarService } from "./matchday-calendar.service";
-import { findNext, Matchday } from "./matchday-rules";
+import { availableMatchdays, findNext } from "./matchday-rules";
 import { lineupError } from "./lineup-rules";
 import { LineupMapper } from "../mappers/lineup.mapper";
 import { LineupDTO } from "../dtos/team/lineup-response.dto";
 import { SaveLineupDTO } from "../dtos/team/save-lineup.dto";
-
-// Matchdays a league can show: from its first one to the next one to be played (or the last one when the season ended)
-export function availableMatchdays(calendar: Matchday[], firstMatchday: number, next: Matchday | null): Matchday[] {
-    const last = next?.number ?? calendar.at(-1)?.number ?? 0;
-    return calendar.filter((matchday) => matchday.number >= firstMatchday && matchday.number <= last);
-}
 
 @Injectable()
 export class LineupService {
