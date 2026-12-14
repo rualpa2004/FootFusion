@@ -29,6 +29,7 @@ import { TeamFantasyMapper } from "../mappers/team-fantasy.mapper";
 import { PlayerPropertyMapper } from "../mappers/player-property.mapper";
 import { LineupRepository } from "../repositories/lineup.repository";
 import { MatchdayCalendarService } from "./matchday-calendar.service";
+import { MatchdayScoringService } from "./matchday-scoring.service";
 import { Matchday } from "./matchday-rules";
 import { buildDefaultLineup } from "./lineup-rules";
 
@@ -56,7 +57,8 @@ export class LeagueService {
         private readonly joinCodeService: JoinCodeService,
         private readonly squadAssignmentService: SquadAssignmentService,
         private readonly matchdayCalendarService: MatchdayCalendarService,
-        private readonly lineupRepository: LineupRepository
+        private readonly lineupRepository: LineupRepository,
+        private readonly matchdayScoringService: MatchdayScoringService
     ) {}
 
     // Creates the league with its settings, all the eligible players as free agents and the creator's team with its initial squad.
@@ -150,8 +152,12 @@ export class LeagueService {
         }
 
         const competitions = LeagueCompetitionMapper.toDTOs(league.competitions, await this.competitionsById());
-        // findByLeague returns the teams ordered by points, so the members are the league ranking
-        return new LeagueDetailDTO(league, user.id, LeagueScoringMapper.toDTO(league.scoring), competitions, teams);
+        // findByLeague returns the teams ordered by points; the provisional points of the matchday being played can
+        // change that order (HU59)
+        const livePoints = await this.matchdayScoringService.livePoints(league, teams);
+        return new LeagueDetailDTO(
+            league, user.id, LeagueScoringMapper.toDTO(league.scoring), competitions, teams, livePoints
+        );
     }
 
     // To rename the league (only capable once and from the owner).

@@ -23,6 +23,7 @@ jest.mock('../../../src/repositories/user.repository', () => ({UserRepository: c
 jest.mock('../../../src/repositories/ban.repository', () => ({BanRepository: class BanRepository {}}));
 jest.mock('../../../src/repositories/sports-data.repository', () => ({SportsDataRepository: class SportsDataRepository {}}));
 jest.mock('../../../src/repositories/lineup.repository', () => ({LineupRepository: class LineupRepository {}}));
+jest.mock('../../../src/services/matchday-scoring.service', () => ({MatchdayScoringService: class MatchdayScoringService {}}));
 // The calendar service (replaced below) imports the clock, which only needs the ConfigService type
 jest.mock('@nestjs/config', () => ({ConfigService: class ConfigService {}}));
 
@@ -62,6 +63,7 @@ describe('LeagueService', () => {
     let repositories: Record<string, Record<string, jest.Mock>>;
     let squadAssignment: {draw: jest.Mock};
     let calendar: {getNext: jest.Mock};
+    let scoring: {livePoints: jest.Mock};
     let freeAgents: {id: number; externalPlayerId: number; marketValue: number; clauseValue: number;
         teamFantasyId?: number; acquiredAt?: Date}[];
 
@@ -118,13 +120,14 @@ describe('LeagueService', () => {
         const dataSource = {transaction: jest.fn().mockImplementation((work: (m: object) => unknown) => work(manager))};
         const joinCodeService = {generateUnique: jest.fn().mockResolvedValue('ABC234')};
         calendar = {getNext: jest.fn().mockResolvedValue(NEXT_MATCHDAY)};
+        scoring = {livePoints: jest.fn().mockResolvedValue(new Map())};
 
         service = new LeagueService(
             dataSource as never, repositories.league as never, repositories.leagueCompetition as never,
             repositories.leagueScoring as never, repositories.leagueBan as never, repositories.team as never,
             repositories.playerProperty as never, repositories.user as never, repositories.ban as never,
             repositories.sportsData as never, joinCodeService as never, squadAssignment as never,
-            calendar as never, repositories.lineup as never
+            calendar as never, repositories.lineup as never, scoring as never
         );
     });
 
@@ -354,6 +357,21 @@ describe('LeagueService', () => {
             expect(result.scoring).toEqual(SCORING);
             expect(result.competitions.map((competition) => competition.name)).toEqual(['La Liga']);
             expect(result.members.map((member) => member.teamName)).toEqual(['Ana FC', 'Luis FC']);
+        });
+
+        it('orders the ranking with the provisional points of the matchday being played', async () => {
+            // Luis has 10 points and 25 provisional ones, Ana 30 and 2.
+            // Expected: Luis first (35 > 32), each member with his totalPoints and livePoints.
+            repositories.league.findByIdWithSettings.mockResolvedValue(LEAGUE);
+            repositories.team.findByLeague.mockResolvedValue(TEAMS);
+            scoring.livePoints.mockResolvedValue(new Map([[50, 2], [51, 25]]));
+
+            const result = await service.findOne('uid-7', 1);
+
+            expect(scoring.livePoints).toHaveBeenCalledWith(LEAGUE, TEAMS);
+            expect(result.members.map((member) => [member.teamName, member.totalPoints, member.livePoints])).toEqual([
+                ['Luis FC', 10, 25], ['Ana FC', 30, 2]
+            ]);
         });
 
         it('rejects a user who is not a member', async () => {

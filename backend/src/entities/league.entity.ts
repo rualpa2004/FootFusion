@@ -56,6 +56,10 @@ export class League {
     @Column({type: 'int', nullable: true})
     firstMatchday?: number | null;
 
+    // Last matchday whose points are final (null until the first one closes). Matchdays close in order.
+    @Column({type: 'int', nullable: true})
+    lastClosedMatchday?: number | null;
+
     @CreateDateColumn()
     createdAt!: Date;
 
