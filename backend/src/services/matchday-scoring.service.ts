@@ -110,7 +110,8 @@ export class MatchdayScoringService {
         try {
             const report = await this.closePending();
             if (report.closed.length > 0) {
-                this.logger.log(`Matchdays closed: ${report.closed.map((item) => `${item.leagueId}/${item.matchday}`).join(', ')}`);
+                const closed = report.closed.map((item) => `${item.leagueId}/${item.matchday}`).join(', ');
+                this.logger.log(`Matchdays closed: ${closed}`);
             }
             return report;
         } catch (error) {

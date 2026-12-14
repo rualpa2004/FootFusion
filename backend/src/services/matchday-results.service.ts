@@ -129,6 +129,6 @@ function savedResult(score: MatchdayScore): TeamResultView {
 // To keep the order at every group of the lineup (DEF1 -> 1 * 100 + 1 = 101, GK -> 0 * 100 + 0 = 0, etc)
 const SLOT_GROUPS = ['GK', 'DEF', 'MID', 'FWD'];
 function slotOrder(slot: string): number {
-    const group = SLOT_GROUPS.indexOf(slot.replace(/\d+$/, ''));
-    return group * 100 + Number(/\d+$/.exec(slot)?.[0] ?? 0);
+    const group = SLOT_GROUPS.findIndex((item) => slot.startsWith(item));
+    return group * 100 + Number(slot.slice(SLOT_GROUPS[group].length) || 0);
 }

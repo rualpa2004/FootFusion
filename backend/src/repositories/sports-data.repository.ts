@@ -176,7 +176,7 @@ export class SportsDataRepository {
             {competition_id: competitionId, date: {$lt: before.toISOString()}}, {round: 1}
         ).lean();
         const rounds = matches
-            .map((match) => Number(/(\d+)$/.exec(match.round ?? '')?.[1]))
+            .map((match) => Number(match.round?.split(' ').at(-1)))
             .filter((round) => Number.isInteger(round));
         if (rounds.length === 0) return null;
 
