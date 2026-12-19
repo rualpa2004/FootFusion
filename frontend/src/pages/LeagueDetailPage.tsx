@@ -7,8 +7,12 @@ import { OwnerBadge } from "../components/league/OwnerBadge";
 import { RenameLeague } from "../components/league/RenameLeague";
 import { StandingsPanel } from "../components/league/StandingsPanel";
 import { useAuth } from "../hooks/useAuth";
-import type { leagueDetailLoader } from "../router/league-loaders";
+import { useLiveRevalidation } from "../hooks/useLiveRevalidation";
+import type { leagueDetailLoader } from "../router/loaders/league";
+import type { MatchdayScores } from "../services/matchday.service";
+import type { Matchday } from "../services/team.service";
 import { buildStandings } from "../utils/league";
+import { buildMatchdayStandings, isProvisional } from "../utils/matchday";
 
 function freePlacesNote(membersCount: number, maxTeams: number): string {
     const freePlaces = maxTeams - membersCount;
@@ -19,10 +23,22 @@ function freePlacesNote(membersCount: number, maxTeams: number): string {
     return `${places}. Comparte el código, el enlace o el QR para que se unan.`;
 }
 
+// Matchday whose provisional points are part of the total: the one being played or the last one, until it is closed.
+function pendingMatchdayOf(scores: MatchdayScores | null, matchdays: Matchday[]): Matchday | null {
+    const live = matchdays.find((matchday) => matchday.status === 'LIVE');
+    if (live) return live;
+    return scores && isProvisional(scores) ? scores.matchday : null;
+}
+
 export function LeagueDetailPage() {
-    const {league, matchdays, selectedMatchday} = useLoaderData<typeof leagueDetailLoader>();
+    const {league, matchdays, scores, selected, loadedAt} = useLoaderData<typeof leagueDetailLoader>();
     const {profile} = useAuth();
     const standings = buildStandings(league.members, profile.id);
+    const matchdayStandings = selected ? buildMatchdayStandings(selected.teams, league.members, profile.id) : [];
+    const pendingMatchday = pendingMatchdayOf(scores, matchdays);
+    // The points loaded tell whether the matchday of the tab (the last started one) is already scored
+    const tabFinal = scores && scores.matchday.number === matchdays[0]?.number ? scores.final : null;
+    useLiveRevalidation(pendingMatchday !== null || (selected !== null && isProvisional(selected)));
     const competitionNames = league.competitions.map((competition) => competition.name).join(' · ');
 
     return (
@@ -43,7 +59,15 @@ export function LeagueDetailPage() {
             />
 
             <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
-                <StandingsPanel standings={standings} matchdays={matchdays} selectedMatchday={selectedMatchday}/>
+                <StandingsPanel
+                    standings={standings}
+                    matchdays={matchdays}
+                    selected={selected}
+                    matchdayStandings={matchdayStandings}
+                    pendingMatchday={pendingMatchday}
+                    tabFinal={tabFinal}
+                    loadedAt={loadedAt}
+                />
 
                 <div className="flex flex-col gap-5">
                     <section className="flex flex-col gap-4 rounded-2xl border border-line bg-surface p-6">

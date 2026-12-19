@@ -12,7 +12,7 @@ vi.mock('../../../src/config/firebase', () => ({auth: {currentUser: null, authSt
 
 // Data of the protected layout (profile, gameweek) used by the page and its header.
 vi.mock('../../../src/hooks/useAuth', () => ({useAuth: () => ({profile: {id: 1, name: 'ApexManager'}})}));
-vi.mock('../../../src/hooks/useManagerSummary', () => ({useManagerSummary: () => ({globalRank: 1, currentGameweek: 24})}));
+vi.mock('../../../src/hooks/useManagerSummary', () => ({useManagerSummary: () => ({leaguesCount: 1})}));
 
 function renderPage(action: ActionFunction = vi.fn(async () => null)) {
     renderWithRouter({

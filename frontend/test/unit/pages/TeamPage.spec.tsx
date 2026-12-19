@@ -3,27 +3,47 @@ import userEvent from '@testing-library/user-event';
 import type { ActionFunction } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
 import { TeamPage } from '../../../src/pages/TeamPage';
+import type { MatchdayScores } from '../../../src/services/matchday.service';
 import type { Lineup, TeamDetail } from '../../../src/services/team.service';
+import { LEAGUE_DETAIL, member } from '../../helpers/league-fixtures';
+import { FINAL_SCORES, LIVE_SCORES, myStarters, starter, teamScore } from '../../helpers/matchday-fixtures';
 import { renderWithRouter } from '../../helpers/render-with-router';
 import { MATCHDAY_12, MY_LINEUP, MY_TEAM, OTHER_TEAM } from '../../helpers/team-fixtures';
 
 //Explained in CreateLeaguePage.spec.tsx
 vi.mock('../../../src/config/firebase', () => ({auth: {currentUser: null, authStateReady: async () => {}}}));
-vi.mock('../../../src/hooks/useManagerSummary', () => ({useManagerSummary: () => ({globalRank: 1, currentGameweek: 24})}));
+vi.mock('../../../src/hooks/useManagerSummary', () => ({useManagerSummary: () => ({leaguesCount: 1})}));
+// The logged-in user is the owner of MY_TEAM (user 1)
+vi.mock('../../../src/hooks/useAuth', () => ({useAuth: () => ({profile: {id: 1, name: 'Manager 1'}})}));
 
 const LEAGUE = {id: 5, name: 'Liga de la Facultad'};
+const LOADED_AT = '2026-12-16T19:42:00.000Z';     //20:42 in Madrid
+
+interface PointsData {
+    scores: MatchdayScores;
+    members: typeof LEAGUE_DETAIL.members;
+    factor: number | null;
+}
 
 function renderPage(
-    {team = MY_TEAM, lineup = MY_LINEUP}: {team?: TeamDetail; lineup?: Lineup | null} = {},
+    {team = MY_TEAM, lineup = MY_LINEUP, points = null}: {team?: TeamDetail; lineup?: Lineup | null; points?: PointsData | null} = {},
     action: ActionFunction = vi.fn(async () => ({saved: MY_LINEUP}))
 ) {
     renderWithRouter({
         path: '/leagues/5/team',
         element: <TeamPage/>,
-        loader: () => ({league: LEAGUE, team, lineup}),
+        loader: () => ({league: LEAGUE, team, lineup, points, loadedAt: LOADED_AT}),
         action
     });
     return {action};
+}
+
+// MY_TEAM is team 21 of user 1; the other members are the ones of the league fixtures (teams 102 and 103)
+const MEMBERS = [member(1, 20, {teamId: 21}), member(2, 30), member(3, 10)];
+
+/** The page of my team on a started matchday, with these results of the league. */
+function renderPoints(scores: MatchdayScores, {team = MY_TEAM, factor = null}: {team?: TeamDetail; factor?: number | null} = {}) {
+    renderPage({team, lineup: {...MY_LINEUP, matchday: scores.matchday, editable: false}, points: {scores, members: MEMBERS, factor}});
 }
 
 /** Opens the options menu of a starter and chooses one option. */
@@ -183,7 +203,7 @@ describe('TeamPage (matchday selector)', () => {
         renderPage();
 
         const selector = await screen.findByRole('combobox', {name: 'Jornada'});
-        expect(within(selector).getAllByRole('option').map((option) => option.textContent)).toEqual(['JORNADA 13', 'JORNADA 12', 'JORNADA 11']);
+        expect(within(selector).getAllByRole('option').map((option) => option.textContent)).toEqual(['JORNADA 13', 'JORNADA 12 · EN DIRECTO', 'JORNADA 11']);
         expect(selector).toHaveValue('13');
         expect(screen.queryByText('JORNADA 24')).not.toBeInTheDocument();
     });
@@ -200,7 +220,7 @@ describe('TeamPage (read-only)', () => {
         expect(screen.queryByRole('button', {name: 'FWD 12'})).not.toBeInTheDocument();
     });
 
-    it('explains that my lineup of a matchday being played is locked', async () => {
+    it('explains that my lineup of a matchday being played is locked when its points can not be read', async () => {
         // Expected: the "en juego" notice pointing to matchday 13, and no bench.
         renderPage({lineup: {...MY_LINEUP, matchday: MATCHDAY_12, editable: false}});
 
@@ -215,5 +235,85 @@ describe('TeamPage (read-only)', () => {
 
         expect(await screen.findByText('Todavía no hay jornadas')).toBeInTheDocument();
         expect(within(screen.getByRole('table')).getAllByRole('row')).toHaveLength(15);
+    });
+});
+
+describe('TeamPage (points of a started matchday)', () => {
+    const closed = (teams = [teamScore(1, 28, {teamId: 21, reward: 2_800_000, starters: myStarters()}), teamScore(2, 40)]) =>
+        ({...FINAL_SCORES, teams});
+
+    it('shows the lineup played with the points of every starter instead of the editor', async () => {
+        // Expected: 28 points, final state, 2nd of 3, the reward of my team, the league average (ceil(68 / 3) = 23)
+        // and no formation selector nor save bar.
+        renderPoints(closed());
+
+        const summary = await screen.findByRole('region', {name: 'Resumen de la jornada 11'});
+        expect(summary).toHaveTextContent('FINAL');
+        expect(summary).toHaveTextContent('28pts');
+        expect(summary).toHaveTextContent('2.º de 3');
+        expect(summary).toHaveTextContent('+2,8 M€');
+        expect(summary).toHaveTextContent('23 pts');
+        expect(screen.queryByRole('radio')).not.toBeInTheDocument();
+    });
+
+    it('links the position on the matchday to the ranking of that matchday', async () => {
+        // Expected: "2.º de 3" pointing to /leagues/5?jornada=11.
+        renderPoints(closed());
+
+        expect(await screen.findByRole('link', {name: /2\.º de 3/})).toHaveAttribute('href', '/leagues/5?jornada=11');
+    });
+
+    it('marks the captain with his multiplier and lists the points of each starter', async () => {
+        // Expected: the captain on the pitch with 6 points, his "C ×1,5" chip and the list with 4 → 6.
+        renderPoints(closed());
+
+        expect(await screen.findByLabelText('Player 11: 6 puntos, capitán')).toHaveTextContent('C ×1,5');
+        const list = screen.getByRole('table');
+        expect(within(list).getAllByRole('row')).toHaveLength(12);
+        expect(within(list).getByText('Athletic Club · capitán ×1,5 (4 → 6)')).toBeInTheDocument();
+    });
+
+    it('shows the multiplier of the final matchdays with the factor of the league', async () => {
+        // Expected: the "Descenso ×2" chip on the starter of a relegation team.
+        const starters = [starter('GK1', 1, 6, {basePoints: 3, zone: 'RELEGATION'})];
+        renderPoints(closed([teamScore(1, 0, {teamId: 21, complete: false, starters})]), {factor: 2});
+
+        expect(await screen.findByLabelText('Player 1: 6 puntos')).toHaveTextContent('Descenso ×2');
+    });
+
+    it('hides the reward of another member', async () => {
+        // Expected: no "Recompensa" fact on the team of user 2.
+        renderPoints(closed([teamScore(2, 40, {reward: 4_000_000, starters: myStarters()})]), {team: OTHER_TEAM});
+
+        await screen.findByRole('region', {name: 'Resumen de la jornada 11'});
+        expect(screen.queryByText('Recompensa')).not.toBeInTheDocument();
+        expect(screen.queryByText(/4 M€/)).not.toBeInTheDocument();
+    });
+
+    it('explains why an incomplete lineup scores 0', async () => {
+        // Expected: the "INCOMPLETA" state and the explanation with 1 of 11 starters.
+        renderPoints(closed([teamScore(1, 0, {teamId: 21, complete: false, starters: [starter('GK1', 1, 6)]})]));
+
+        expect(await screen.findByText('INCOMPLETA')).toBeInTheDocument();
+        expect(screen.getByText(/Solo tenía 1 de 11 titulares/)).toBeInTheDocument();
+    });
+
+    it('explains that a team without lineup scores 0', async () => {
+        // Expected: the "SIN ALINEACIÓN" state and its explanation.
+        renderPoints(closed([teamScore(2, 40)]));
+
+        expect(await screen.findByText('SIN ALINEACIÓN')).toBeInTheDocument();
+        expect(screen.getByText('No tenía alineación al empezar la jornada, así que no puntúa.')).toBeInTheDocument();
+    });
+
+    it('marks the points of a matchday being played as provisional', async () => {
+        // Expected: "EN DIRECTO", the update time and "pts provisionales"; no reward yet.
+        renderPoints({...LIVE_SCORES, teams: [teamScore(1, 23, {teamId: 21, starters: myStarters()})]});
+
+        const summary = await screen.findByRole('region', {name: 'Resumen de la jornada 12'});
+        expect(summary).toHaveTextContent('EN DIRECTO');
+        expect(summary).toHaveTextContent('Actualizado a las 20:42');
+        expect(summary).toHaveTextContent('pts provisionales');
+        expect(screen.queryByText('Recompensa')).not.toBeInTheDocument();
     });
 });

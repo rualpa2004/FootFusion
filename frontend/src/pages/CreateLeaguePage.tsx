@@ -26,8 +26,8 @@ import {
     TEAM_NAME_MAX_LENGTH
 } from "../config/league.constants";
 import { useAuth } from "../hooks/useAuth";
-import type { createLeagueAction } from "../router/league-actions";
-import type { createLeagueLoader } from "../router/league-loaders";
+import type { createLeagueAction } from "../router/actions/league";
+import type { createLeagueLoader } from "../router/loaders/league";
 import { formatEuros } from "../utils/format";
 
 const PANEL_CLASSES = 'flex flex-col gap-5 rounded-2xl border border-line bg-surface p-6';

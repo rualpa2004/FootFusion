@@ -1,4 +1,4 @@
-import type { PlayerPosition } from "../services/dashboard.service";
+import type { PositionGroup } from "../config/league.constants";
 
 const numberFormatter = new Intl.NumberFormat('es-ES');
 // Spanish formatting skips the separator in 4-digit numbers ("1000"); amounts of money always use it.
@@ -13,7 +13,7 @@ const weekdayFormatter = new Intl.DateTimeFormat('es-ES', {weekday: 'long', time
 const dayMonthFormatter = new Intl.DateTimeFormat('es-ES', {day: 'numeric', month: 'numeric', timeZone: MATCHDAY_TIME_ZONE});
 const timeFormatter = new Intl.DateTimeFormat('es-ES', {hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: MATCHDAY_TIME_ZONE});
 
-const POSITION_LABELS: Record<PlayerPosition, string> = {
+const POSITION_LABELS: Record<PositionGroup, string> = {
     GK: 'POR',
     DEF: 'DEF',
     MID: 'MED',
@@ -61,12 +61,28 @@ export function formatRank(position: number): string {
     return `${position}.º`;
 }
 
-export function formatPositionLabel(position: PlayerPosition): string {
+export function formatPositionLabel(position: PositionGroup): string {
     return POSITION_LABELS[position];
 }
 
-export function formatPrice(priceInMillions: number): string {
-    return `£${priceInMillions.toFixed(1)}M`;
+/** Hour and minute in Spanish time, for "Actualizado a las 21:42". */
+export function formatClockTime(isoDate: string): string {
+    return timeFormatter.format(new Date(isoDate));
+}
+
+/** Money earned in a matchday: 4100000 -> "+4,1 M€"; nothing earned -> "0 €". */
+export function formatReward(value: number): string {
+    return value > 0 ? `+${formatMillions(value)}` : '0 €';
+}
+
+/** Points of a player or a team, with the real minus sign: -2 -> "−2", 6 -> "6". */
+export function formatPoints(points: number): string {
+    return points < 0 ? `−${Math.abs(points)}` : String(points);
+}
+
+/** Points with their sign for the provisional part of a total: 23 -> "+23", -2 -> "−2". */
+export function formatPointsDelta(value: number): string {
+    return value < 0 ? `−${Math.abs(value)}` : `+${value}`;
 }
 
 /** Returns the remaining time until `isoDate` as "1d 14h 42m", or "0d 0h 0m" if it already passed. */

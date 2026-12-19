@@ -1,21 +1,21 @@
 import type { ActionFunctionArgs } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { STANDARD_SCORING } from '../../../src/config/league.constants';
+import { STANDARD_SCORING } from '../../../../src/config/league.constants';
 import {
     createLeagueAction,
     joinLeagueAction,
     renameLeagueAction
-} from '../../../src/router/league-actions';
-import { ApiError } from '../../../src/services/api.client';
-import { createLeague, joinLeague, renameLeague } from '../../../src/services/league.service';
-import { JOINED_LEAGUE, LA_LIGA, PREMIER } from '../../helpers/league-fixtures';
+} from '../../../../src/router/actions/league';
+import { ApiError } from '../../../../src/services/api.client';
+import { createLeague, joinLeague, renameLeague } from '../../../../src/services/league.service';
+import { JOINED_LEAGUE, LA_LIGA, PREMIER } from '../../../helpers/league-fixtures';
 
-vi.mock('../../../src/config/firebase', () => ({auth: {currentUser: null, authStateReady: async () => {}}}));
+vi.mock('../../../../src/config/firebase', () => ({auth: {currentUser: null, authStateReady: async () => {}}}));
 
 // The actions are tested in isolation: the league requests are test doubles. The error messages keep
 // the real translation, so the tests also check what the user reads.
-vi.mock('../../../src/services/league.service', async (importOriginal) => ({
-    ...(await importOriginal<typeof import('../../../src/services/league.service')>()),
+vi.mock('../../../../src/services/league.service', async (importOriginal) => ({
+    ...(await importOriginal<typeof import('../../../../src/services/league.service')>()),
     createLeague: vi.fn(),
     joinLeague: vi.fn(),
     renameLeague: vi.fn()

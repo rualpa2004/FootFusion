@@ -7,7 +7,7 @@ import {
     STANDARD_SCORING,
     type ScoringSettings
 } from "../../config/league.constants";
-import { CUSTOM_SCORING_MODE, SCORING_FIELD_PREFIX } from "../../router/league-actions";
+import { CUSTOM_SCORING_MODE, SCORING_FIELD_PREFIX } from "../../router/actions/league";
 import { formatScoringValue } from "../../utils/league";
 import { SECONDARY_BUTTON_CLASSES } from "../form/button-styles";
 

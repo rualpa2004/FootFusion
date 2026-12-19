@@ -19,7 +19,7 @@ import {
     TEAM_NAME_MIN_LENGTH,
     type MultiplierTarget,
     type ScoringSettings
-} from "../config/league.constants";
+} from "../../config/league.constants";
 import {
     createLeague,
     getLeagueSpanishErrorMessage,
@@ -27,8 +27,8 @@ import {
     renameLeague,
     type CreateLeagueInput,
     type JoinedLeague
-} from "../services/league.service";
-import type { FormActionResult } from "./actions";
+} from "../../services/league.service";
+import type { FormActionResult } from "./auth";
 
 export type CreateLeagueField = 'name' | 'teamName' | 'competitionIds';
 export type JoinLeagueField = 'joinCode' | 'teamName';

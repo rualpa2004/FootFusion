@@ -5,7 +5,7 @@ import { ProfileIdentity } from "../components/profile/ProfileIdentity";
 import { ProfileLeagues } from "../components/profile/ProfileLeagues";
 import { ProfileStats } from "../components/profile/ProfileStats";
 import { useAuth } from "../hooks/useAuth";
-import type { profileLoader } from "../router/profile-loaders";
+import type { profileLoader } from "../router/loaders/profile";
 import { computeProfileStats, hasProfilePage } from "../utils/profile";
 
 export function ProfilePage() {

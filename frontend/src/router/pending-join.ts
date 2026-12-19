@@ -33,7 +33,7 @@ export function consumePendingJoinCode(): string | null {
     return code;
 }
 
-/** Page shown after logging in: the leagues page when an invitation is waiting, the dashboard otherwise. */
+/** Page shown after logging in: the leagues page when an invitation is waiting, the home page otherwise. */
 export function getPostLoginPath(): string {
     return peekPendingJoinCode() ? '/leagues' : '/home';
 }

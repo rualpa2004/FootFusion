@@ -7,8 +7,8 @@ import { JoinLeagueDialog } from "../components/league/JoinLeagueDialog";
 import { LeagueCard } from "../components/league/LeagueCard";
 import { SquadReveal } from "../components/league/SquadReveal";
 import { SQUAD_SIZE } from "../config/league.constants";
-import type { joinLeagueAction } from "../router/league-actions";
-import type { leaguesLoader } from "../router/league-loaders";
+import type { joinLeagueAction } from "../router/actions/league";
+import type { leaguesLoader } from "../router/loaders/league";
 
 function LeagueActions({onJoin}: Readonly<{onJoin: () => void}>) {
     return (
@@ -24,17 +24,17 @@ function LeagueActions({onJoin}: Readonly<{onJoin: () => void}>) {
 }
 
 export function LeaguesPage() {
-    const {leagues, pendingJoinCode} = useLoaderData<typeof leaguesLoader>();
+    const {leagues, pendingJoinCode, openJoin} = useLoaderData<typeof leaguesLoader>();
     const actionData = useActionData<typeof joinLeagueAction>();
     const navigation = useNavigation();
     const joinDialogRef = useRef<HTMLDialogElement>(null);
     const openJoinDialog = () => joinDialogRef.current?.showModal();
 
     useEffect(() => {
-        if (pendingJoinCode) {
+        if (pendingJoinCode || openJoin) {
             joinDialogRef.current?.showModal();
         }
-    }, [pendingJoinCode]);
+    }, [pendingJoinCode, openJoin]);
 
     // After joining, the action returns the new team and squad: the reveal replaces the list.
     if (actionData?.joined) {

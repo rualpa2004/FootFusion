@@ -1,40 +1,36 @@
 import type { User } from 'firebase/auth';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { consumeRegisteredFlash } from '../../../src/router/flash-messages';
+import { consumeRegisteredFlash } from '../../../../src/router/flash-messages';
 import {
     clearGoogleSignUpPending,
     isGoogleSignUpPending,
     markGoogleSignUpPending
-} from '../../../src/router/google-sign-up';
+} from '../../../../src/router/google-sign-up';
 import {
     completeProfileLoader,
-    homeLoader,
     loginLoader,
     protectedLoader,
-    redirectIfAuthenticatedLoader
-} from '../../../src/router/loaders';
-import { ApiError } from '../../../src/services/api.client';
+    redirectIfAuthenticatedLoader,
+    type ManagerSummary
+} from '../../../../src/router/loaders/auth';
+import { ApiError } from '../../../../src/services/api.client';
 import {
     discardIncompleteAccount,
     getProfile,
     hasProfile,
     logout,
     type UserProfile
-} from '../../../src/services/auth.service';
-import {
-    getDashboardData,
-    getManagerSummary,
-    type DashboardData,
-    type ManagerSummary
-} from '../../../src/services/dashboard.service';
+} from '../../../../src/services/auth.service';
+import { getMyLeagues } from '../../../../src/services/league.service';
+import { MY_LEAGUE } from '../../../helpers/league-fixtures';
 
 const mockAuth = vi.hoisted(() => ({
     currentUser: null as User | null,
     authStateReady: vi.fn()
 }));
 
-vi.mock('../../../src/config/firebase', () => ({auth: mockAuth}));
-vi.mock('../../../src/services/auth.service', () => ({
+vi.mock('../../../../src/config/firebase', () => ({auth: mockAuth}));
+vi.mock('../../../../src/services/auth.service', () => ({
     getProfile: vi.fn(),
     hasProfile: vi.fn(),
     logout: vi.fn(),
@@ -42,11 +38,10 @@ vi.mock('../../../src/services/auth.service', () => ({
     // Same rule as the real function: a 404 from the API means "no FootFusion profile".
     isProfileMissingError: (error: unknown) => error instanceof ApiError && error.status === 404
 }));
-vi.mock('../../../src/services/dashboard.service', () => ({
-    getDashboardData: vi.fn(),
-    getManagerSummary: vi.fn()
+vi.mock('../../../../src/services/league.service', () => ({
+    getMyLeagues: vi.fn()
 }));
-vi.mock('../../../src/router/flash-messages', () => ({
+vi.mock('../../../../src/router/flash-messages', () => ({
     consumeRegisteredFlash: vi.fn()
 }));
 
@@ -61,7 +56,7 @@ const GOOGLE_USER = {
 const PROFILE: UserProfile = {
     id: 1, name: 'ApexManager', email: 'apex@example.com', role: 'USER', registerDate: '2026-10-09'
 };
-const SUMMARY: ManagerSummary = {globalRank: 2421, currentGameweek: 24};
+const SUMMARY: ManagerSummary = {leaguesCount: 2};
 
 /** Runs a loader that is expected to throw a redirect and returns the thrown Response. */
 async function getThrownRedirect(loader: () => Promise<unknown>): Promise<Response> {
@@ -81,7 +76,7 @@ describe('loaders', () => {
         clearGoogleSignUpPending();
         vi.mocked(getProfile).mockResolvedValue(PROFILE);
         vi.mocked(hasProfile).mockResolvedValue(true);
-        vi.mocked(getManagerSummary).mockResolvedValue(SUMMARY);
+        vi.mocked(getMyLeagues).mockResolvedValue([MY_LEAGUE, {...MY_LEAGUE, id: 6}]);
         vi.mocked(logout).mockResolvedValue(undefined);
         vi.mocked(discardIncompleteAccount).mockResolvedValue(undefined);
         // The profile failure is logged on purpose; silence it to keep the test output clean.
@@ -99,10 +94,20 @@ describe('loaders', () => {
         });
 
         it('returns the profile and the manager summary when there is a session', async () => {
-            // Expected: { profile, summary } with the data from the services.
+            // Expected: the profile and the number of leagues of the user (2) for the menu.
             mockAuth.currentUser = VERIFIED_USER;
 
             await expect(protectedLoader()).resolves.toEqual({profile: PROFILE, summary: SUMMARY});
+        });
+
+        it('keeps the session when the number of leagues can not be loaded', async () => {
+            // Expected: the profile with summary null (the menu hides the count), no logout and no redirect.
+            mockAuth.currentUser = VERIFIED_USER;
+            vi.mocked(getMyLeagues).mockRejectedValue(new ApiError(500, 'Internal error'));
+            vi.spyOn(console, 'error').mockImplementation(() => {});
+
+            await expect(protectedLoader()).resolves.toEqual({profile: PROFILE, summary: null});
+            expect(logout).not.toHaveBeenCalled();
         });
 
         it('waits for Firebase to restore the session before checking the user', async () => {
@@ -275,16 +280,6 @@ describe('loaders', () => {
             vi.mocked(consumeRegisteredFlash).mockReturnValue(null);
 
             expect(loginLoader()).toEqual({registeredEmail: null, pendingJoinCode: null});
-        });
-    });
-
-    describe('homeLoader', () => {
-        it('returns the dashboard data from the service', async () => {
-            // Expected: exactly the data returned by getDashboardData().
-            const dashboard = {topPerformers: []} as unknown as DashboardData;
-            vi.mocked(getDashboardData).mockResolvedValue(dashboard);
-
-            await expect(homeLoader()).resolves.toBe(dashboard);
         });
     });
 });

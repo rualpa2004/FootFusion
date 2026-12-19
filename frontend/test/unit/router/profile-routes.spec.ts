@@ -1,7 +1,7 @@
 import type { ActionFunctionArgs } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { CHANGE_PASSWORD_INTENT, profileAction, RENAME_INTENT } from '../../../src/router/profile-actions';
-import { profileLoader } from '../../../src/router/profile-loaders';
+import { CHANGE_PASSWORD_INTENT, profileAction, RENAME_INTENT } from '../../../src/router/actions/profile';
+import { profileLoader } from '../../../src/router/loaders/profile';
 import { getSignInMethod, sendPasswordChangeEmail, updateProfile } from '../../../src/services/auth.service';
 import { getMyLeagues } from '../../../src/services/league.service';
 import { MY_LEAGUE } from '../../helpers/league-fixtures';

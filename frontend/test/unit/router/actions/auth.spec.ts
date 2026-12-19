@@ -8,14 +8,14 @@ import {
     logoutAction,
     registerAction,
     RESEND_VERIFICATION_INTENT
-} from '../../../src/router/actions';
-import { setRegisteredFlash } from '../../../src/router/flash-messages';
-import { savePendingJoinCode } from '../../../src/router/pending-join';
+} from '../../../../src/router/actions/auth';
+import { setRegisteredFlash } from '../../../../src/router/flash-messages';
+import { savePendingJoinCode } from '../../../../src/router/pending-join';
 import {
     clearGoogleSignUpPending,
     isGoogleSignUpPending,
     markGoogleSignUpPending
-} from '../../../src/router/google-sign-up';
+} from '../../../../src/router/google-sign-up';
 import {
     createProfile,
     discardIncompleteAccount,
@@ -25,10 +25,10 @@ import {
     logout,
     register,
     resendVerificationEmail
-} from '../../../src/services/auth.service';
+} from '../../../../src/services/auth.service';
 
 // The actions are tested in isolation: the auth service and the flash message are test doubles.
-vi.mock('../../../src/services/auth.service', () => ({
+vi.mock('../../../../src/services/auth.service', () => ({
     login: vi.fn(),
     logout: vi.fn(),
     register: vi.fn(),
@@ -39,7 +39,7 @@ vi.mock('../../../src/services/auth.service', () => ({
     getAuthErrorMessage: (code: string) => `message for ${code}`,
     EmailNotVerifiedError: class extends Error {}
 }));
-vi.mock('../../../src/router/flash-messages', () => ({
+vi.mock('../../../../src/router/flash-messages', () => ({
     setRegisteredFlash: vi.fn()
 }));
 

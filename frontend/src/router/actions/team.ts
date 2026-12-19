@@ -1,7 +1,6 @@
 import type { ActionFunctionArgs } from "react-router-dom";
-import { getLineupSpanishErrorMessage, saveLineup, type Lineup, type SaveLineupInput } from "../services/team.service";
+import { getLineupSpanishErrorMessage, saveLineup, type Lineup, type SaveLineupInput } from "../../services/team.service";
 
-/** Body sent by the lineup editor: the lineup and the matchday the user was editing. */
 export interface SaveLineupRequest extends SaveLineupInput {
     matchday: number;
 }
