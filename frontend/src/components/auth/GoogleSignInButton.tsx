@@ -1,6 +1,6 @@
 import { FirebaseError } from "firebase/app";
 import { useFetcher } from "react-router-dom";
-import type { googleSignInAction } from "../../router/actions";
+import type { googleSignInAction } from "../../router/actions/auth";
 import { signInWithGoogle } from "../../services/auth.service";
 import { FormAlert } from "../form/FormAlert";
 import { GoogleIcon } from "./GoogleIcon";

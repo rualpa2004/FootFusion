@@ -1,7 +1,7 @@
 import { AtSign, Check, KeyRound, Lock, MailCheck, type LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { useFetcher } from "react-router-dom";
-import { CHANGE_PASSWORD_INTENT, type profileAction } from "../../router/profile-actions";
+import { CHANGE_PASSWORD_INTENT, type profileAction } from "../../router/actions/profile";
 import { GoogleIcon } from "../auth/GoogleIcon";
 import { FormAlert } from "../form/FormAlert";
 import { SECONDARY_BUTTON_CLASSES } from "../form/button-styles";

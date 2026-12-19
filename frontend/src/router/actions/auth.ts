@@ -9,13 +9,13 @@ import {
     logout,
     register,
     resendVerificationEmail
-} from "../services/auth.service";
-import { MANAGER_NAME_ERROR, MANAGER_NAME_MAX_LENGTH, MANAGER_NAME_MIN_LENGTH } from "../config/user.constants";
-import { maskEmail } from "../utils/format";
-import { meetsPasswordPolicy } from "../utils/password";
-import { setRegisteredFlash } from "./flash-messages";
-import { getPostLoginPath } from "./pending-join";
-import { clearGoogleSignUpPending, markGoogleSignUpPending } from "./google-sign-up";
+} from "../../services/auth.service";
+import { MANAGER_NAME_ERROR, MANAGER_NAME_MAX_LENGTH, MANAGER_NAME_MIN_LENGTH } from "../../config/user.constants";
+import { maskEmail } from "../../utils/format";
+import { meetsPasswordPolicy } from "../../utils/password";
+import { setRegisteredFlash } from "../flash-messages";
+import { getPostLoginPath } from "../pending-join";
+import { clearGoogleSignUpPending, markGoogleSignUpPending } from "../google-sign-up";
 
 export interface FormActionResult<Field extends string> {
     fieldErrors?: Partial<Record<Field, string>>;
@@ -48,7 +48,6 @@ export function readText(formData: FormData, field: string): string {
     return typeof value === 'string' ? value.trim() : '';
 }
 
-/** The manager name (already trimmed) has the length the backend accepts. */
 export function isValidManagerName(name: string): boolean {
     return name.length >= MANAGER_NAME_MIN_LENGTH && name.length <= MANAGER_NAME_MAX_LENGTH;
 }

@@ -1,15 +1,15 @@
 import type { ActionFunctionArgs } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { saveLineupAction } from '../../../src/router/team-actions';
-import { ApiError } from '../../../src/services/api.client';
-import { saveLineup } from '../../../src/services/team.service';
-import { MATCHDAY_13, MY_LINEUP } from '../../helpers/team-fixtures';
+import { saveLineupAction } from '../../../../src/router/actions/team';
+import { ApiError } from '../../../../src/services/api.client';
+import { saveLineup } from '../../../../src/services/team.service';
+import { MATCHDAY_13, MY_LINEUP } from '../../../helpers/team-fixtures';
 
-vi.mock('../../../src/config/firebase', () => ({auth: {currentUser: null, authStateReady: async () => {}}}));
+vi.mock('../../../../src/config/firebase', () => ({auth: {currentUser: null, authStateReady: async () => {}}}));
 
 // Keeps the real error translation but replaces the request
-vi.mock('../../../src/services/team.service', async (importOriginal) => ({
-    ...(await importOriginal<typeof import('../../../src/services/team.service')>()),
+vi.mock('../../../../src/services/team.service', async (importOriginal) => ({
+    ...(await importOriginal<typeof import('../../../../src/services/team.service')>()),
     saveLineup: vi.fn()
 }));
 

@@ -8,8 +8,8 @@ import { FormField } from "../components/form/FormField";
 import { PasswordInput } from "../components/form/PasswordInput";
 import { SubmitButton } from "../components/form/SubmitButton";
 import { TextInput } from "../components/form/TextInput";
-import { RESEND_VERIFICATION_INTENT, type loginAction, type VerificationNotice } from "../router/actions";
-import type { loginLoader } from "../router/loaders";
+import { RESEND_VERIFICATION_INTENT, type loginAction, type VerificationNotice } from "../router/actions/auth";
+import type { loginLoader } from "../router/loaders/auth";
 
 /** Resend cooldown (seconds) after the verification email has been sent again. */
 const RESEND_COOLDOWN_SECONDS = 60;

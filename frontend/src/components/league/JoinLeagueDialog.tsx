@@ -2,7 +2,7 @@ import { KeyRound, LogIn, Shirt } from "lucide-react";
 import type { Ref } from "react";
 import { Form } from "react-router-dom";
 import { JOIN_CODE_LENGTH, TEAM_NAME_MAX_LENGTH, TEAM_NAME_MIN_LENGTH } from "../../config/league.constants";
-import type { JoinLeagueField } from "../../router/league-actions";
+import type { JoinLeagueField } from "../../router/actions/league";
 import { FormAlert } from "../form/FormAlert";
 import { FormField } from "../form/FormField";
 import { PRIMARY_BUTTON_CLASSES } from "../form/button-styles";
