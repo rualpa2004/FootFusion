@@ -1,16 +1,19 @@
 import type { LoaderFunctionArgs } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { readLastLeague, rememberLastLeague } from '../../../src/router/last-league';
-import { lineupShortcutLoader, teamLoader } from '../../../src/router/team-loaders';
-import { ApiError } from '../../../src/services/api.client';
-import { getMyLeagues } from '../../../src/services/league.service';
-import { getLineup, getTeam } from '../../../src/services/team.service';
-import { MY_LEAGUE } from '../../helpers/league-fixtures';
-import { MY_LINEUP, MY_TEAM, OTHER_TEAM } from '../../helpers/team-fixtures';
+import { readLastLeague, rememberLastLeague } from '../../../../src/router/last-league';
+import { lineupShortcutLoader, teamLoader } from '../../../../src/router/loaders/team';
+import { ApiError } from '../../../../src/services/api.client';
+import { getLeague, getMyLeagues } from '../../../../src/services/league.service';
+import { getMatchdayScores } from '../../../../src/services/matchday.service';
+import { getLineup, getTeam } from '../../../../src/services/team.service';
+import { LEAGUE_DETAIL, MY_LEAGUE } from '../../../helpers/league-fixtures';
+import { FINAL_SCORES } from '../../../helpers/matchday-fixtures';
+import { MATCHDAY_11, MY_LINEUP, MY_TEAM, OTHER_TEAM } from '../../../helpers/team-fixtures';
 
-vi.mock('../../../src/config/firebase', () => ({auth: {currentUser: null, authStateReady: async () => {}}}));
-vi.mock('../../../src/services/league.service', () => ({getMyLeagues: vi.fn()}));
-vi.mock('../../../src/services/team.service', () => ({getTeam: vi.fn(), getLineup: vi.fn()}));
+vi.mock('../../../../src/config/firebase', () => ({auth: {currentUser: null, authStateReady: async () => {}}}));
+vi.mock('../../../../src/services/league.service', () => ({getMyLeagues: vi.fn(), getLeague: vi.fn()}));
+vi.mock('../../../../src/services/matchday.service', () => ({getMatchdayScores: vi.fn()}));
+vi.mock('../../../../src/services/team.service', () => ({getTeam: vi.fn(), getLineup: vi.fn()}));
 
 function loaderArgs(url: string, params: Record<string, string>): LoaderFunctionArgs {
     return {request: new Request(url), params, context: {}} as LoaderFunctionArgs;
@@ -40,8 +43,21 @@ describe('teamLoader', () => {
 
         expect(getTeam).toHaveBeenCalledWith(5, 21);
         expect(getLineup).toHaveBeenCalledWith(5, 21, undefined);
-        expect(result).toEqual({league: {id: 5, name: 'Liga de la Facultad'}, team: MY_TEAM, lineup: MY_LINEUP});
+        expect(result).toMatchObject({league: {id: 5, name: 'Liga de la Facultad'}, team: MY_TEAM, lineup: MY_LINEUP, points: null});
+        expect(getMatchdayScores).not.toHaveBeenCalled();
         expect(readLastLeague()).toBe(5);
+    });
+
+    it('loads the points of a matchday that has started', async () => {
+        // Expected: the points of matchday 11 with the members of the league and the multiplier factor (null).
+        vi.mocked(getLineup).mockResolvedValue({...MY_LINEUP, matchday: MATCHDAY_11, editable: false});
+        vi.mocked(getMatchdayScores).mockResolvedValue(FINAL_SCORES);
+        vi.mocked(getLeague).mockResolvedValue(LEAGUE_DETAIL);
+
+        const result = await teamLoader(loaderArgs('http://localhost/leagues/5/team?jornada=11', {leagueId: '5'}));
+
+        expect(getMatchdayScores).toHaveBeenCalledWith(5, 11);
+        expect(result.points).toEqual({scores: FINAL_SCORES, members: LEAGUE_DETAIL.members, factor: null});
     });
 
     it('loads the team of another member on the matchday of the URL', async () => {

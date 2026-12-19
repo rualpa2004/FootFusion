@@ -3,13 +3,17 @@ import { Link, useFetcher, useLoaderData } from "react-router-dom";
 import { FormAlert } from "../components/form/FormAlert";
 import { PageHeader } from "../components/layout/PageHeader";
 import { LineupBoard } from "../components/lineup/LineupBoard";
+import { MatchdayPointsBoard } from "../components/matchday/MatchdayPointsBoard";
+import { useAuth } from "../hooks/useAuth";
+import { useLiveRevalidation } from "../hooks/useLiveRevalidation";
 import { MatchdaySelector } from "../components/lineup/MatchdaySelector";
 import { SquadTable } from "../components/lineup/SquadTable";
-import type { saveLineupAction, SaveLineupActionResult, SaveLineupRequest } from "../router/team-actions";
-import type { teamLoader } from "../router/team-loaders";
+import type { saveLineupAction, SaveLineupActionResult, SaveLineupRequest } from "../router/actions/team";
+import type { teamLoader } from "../router/loaders/team";
 import type { TeamDetail } from "../services/team.service";
 import { formatEuros, formatRank } from "../utils/format";
 import { toSaveInput, type LineupDraft } from "../utils/lineup";
+import { buildMatchdayStandings, isProvisional } from "../utils/matchday";
 
 function teamSubtitle(team: TeamDetail, leagueName: string): string {
     const players = `${team.playersCount} / ${team.maxPlayers} jugadores`;
@@ -40,8 +44,10 @@ function SaveResult({result}: Readonly<{result: SaveLineupActionResult | undefin
 }
 
 export function TeamPage() {
-    const {league, team, lineup} = useLoaderData<typeof teamLoader>();
+    const {league, team, lineup, points, loadedAt} = useLoaderData<typeof teamLoader>();
     const fetcher = useFetcher<typeof saveLineupAction>();
+    const {profile} = useAuth();
+    useLiveRevalidation(points !== null && isProvisional(points.scores));
 
     const saveDraft = (draft: LineupDraft) => {
         if (!lineup) return;
@@ -73,9 +79,21 @@ export function TeamPage() {
 
             <SaveResult result={fetcher.data}/>
 
-            {lineup ? (
+            {points && (
+                <MatchdayPointsBoard
+                    leagueId={league.id}
+                    teamId={team.id}
+                    isMine={team.isMine}
+                    scores={points.scores}
+                    standings={buildMatchdayStandings(points.scores.teams, points.members, profile.id)}
+                    factor={points.factor}
+                    loadedAt={loadedAt}
+                />
+            )}
+            {!points && lineup && (
                 <LineupBoard key={boardKey} team={team} lineup={lineup} onSave={saveDraft} isSaving={fetcher.state !== 'idle'}/>
-            ) : (
+            )}
+            {!lineup && (
                 <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
                     <FormAlert variant="warning" icon={Info}>
                         <b>Todavía no hay jornadas</b> en las competiciones de esta liga. Podrás preparar la alineación cuando se conozca el calendario.
