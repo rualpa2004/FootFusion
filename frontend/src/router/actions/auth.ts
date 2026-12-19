@@ -8,6 +8,7 @@ import {
     login,
     logout,
     register,
+    rememberSession,
     resendVerificationEmail
 } from "../../services/auth.service";
 import { MANAGER_NAME_ERROR, MANAGER_NAME_MAX_LENGTH, MANAGER_NAME_MIN_LENGTH } from "../../config/user.constants";
@@ -39,7 +40,8 @@ export interface LoginActionResult extends FormActionResult<LoginField> {
 export const RESEND_VERIFICATION_INTENT = 'resendVerification';
 export const CANCEL_SIGN_UP_INTENT = 'cancelSignUp';
 
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+// Each part of the domain excludes the dot, so there is a single way to split it and the check takes linear time
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/;
 const MANAGER_NAME_REQUIRED = 'Elige un nombre de mánager.';
 const PASSWORD_POLICY_ERROR = 'La contraseña no cumple todos los requisitos.';
 
@@ -92,11 +94,8 @@ export async function loginAction({request}: ActionFunctionArgs): Promise<LoginA
         }
     }
 
-    // TODO: "Recordarme" (field 'rememberMe') is not wired yet. In the future, call
-    // setPersistence(auth, rememberMe ? browserLocalPersistence : browserSessionPersistence)
-    // before login() so the session only survives the browser tab when it is unchecked.
-
     try {
+        await rememberSession(formData.get('rememberMe') === 'on');
         await login(email, password);
     } catch (error) {
         if (error instanceof EmailNotVerifiedError) {

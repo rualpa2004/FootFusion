@@ -1,7 +1,8 @@
 import { FirebaseError } from "firebase/app";
+import { useEffect } from "react";
 import { useFetcher } from "react-router-dom";
 import type { googleSignInAction } from "../../router/actions/auth";
-import { signInWithGoogle } from "../../services/auth.service";
+import { rememberSession, signInWithGoogle } from "../../services/auth.service";
 import { FormAlert } from "../form/FormAlert";
 import { GoogleIcon } from "./GoogleIcon";
 import { LegalNotice } from "./LegalNotice";
@@ -9,11 +10,26 @@ import { LegalNotice } from "./LegalNotice";
 interface GoogleSignInButtonProps {
     /** "Continuar con Google" in login, "Registrarse con Google" in register. */
     label: string;
+    // "Recordarme" of the login page. The register page has no checkbox, so the session is always remembered.
+    remember?: boolean;
 }
 
-export function GoogleSignInButton({label}: Readonly<GoogleSignInButtonProps>) {
+export function GoogleSignInButton({label, remember = true}: Readonly<GoogleSignInButtonProps>) {
     const fetcher = useFetcher<typeof googleSignInAction>();
     const isPending = fetcher.state !== 'idle';
+
+    // Applied as soon as the choice changes and not on click: waiting for it before opening the Google window could
+    // make the browser block the window, as it would no longer come straight from the click.
+    useEffect(() => {
+        async function applyRemember() {
+            try {
+                await rememberSession(remember);
+            } catch {
+                // Storage not available: Firebase keeps its current persistence and the sign-in still works
+            }
+        }
+        void applyRemember();
+    }, [remember]);
 
     async function handleClick() {
         let popupErrorCode: string | undefined;
