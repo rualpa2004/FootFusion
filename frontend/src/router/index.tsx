@@ -13,21 +13,21 @@ import { LoginPage } from "../pages/LoginPage";
 import { ProfilePage } from "../pages/ProfilePage";
 import { RegisterPage } from "../pages/RegisterPage";
 import { TeamPage } from "../pages/TeamPage";
-import { completeProfileAction, googleSignInAction, loginAction, logoutAction, registerAction } from "./actions";
+import { completeProfileAction, googleSignInAction, loginAction, logoutAction, registerAction } from "./actions/auth";
 import {
     completeProfileLoader,
-    homeLoader,
     loginLoader,
     protectedLoader,
     redirectIfAuthenticatedLoader
-} from "./loaders";
-import { createLeagueAction, joinLeagueAction, renameLeagueAction } from "./league-actions";
-import { createLeagueLoader, joinLinkLoader, leagueDetailLoader, leaguesLoader } from "./league-loaders";
-import { profileAction } from "./profile-actions";
-import { profileLoader } from "./profile-loaders";
+} from "./loaders/auth";
+import { createLeagueAction, joinLeagueAction, renameLeagueAction } from "./actions/league";
+import { homeLoader } from "./loaders/home";
+import { createLeagueLoader, joinLinkLoader, leagueDetailLoader, leaguesLoader } from "./loaders/league";
+import { profileAction } from "./actions/profile";
+import { profileLoader } from "./loaders/profile";
 import { PROTECTED_ROUTE_ID } from "./route-ids";
-import { saveLineupAction } from "./team-actions";
-import { lineupShortcutLoader, teamLoader } from "./team-loaders";
+import { saveLineupAction } from "./actions/team";
+import { lineupShortcutLoader, teamLoader } from "./loaders/team";
 
 export const router = createBrowserRouter([
     {
@@ -65,6 +65,9 @@ export const router = createBrowserRouter([
                 id: PROTECTED_ROUTE_ID,
                 element: <AppLayout/>,
                 loader: protectedLoader,
+                // The live points refresh the page (same URL, no form): the profile and the menu do not change with them
+                shouldRevalidate: ({currentUrl, nextUrl, formMethod, defaultShouldRevalidate}) =>
+                    formMethod !== undefined || currentUrl.href !== nextUrl.href ? defaultShouldRevalidate : false,
                 children: [
                     {
                         // Pathless route without element: errors of the pages are shown inside the layout (with the

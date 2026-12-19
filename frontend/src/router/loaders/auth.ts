@@ -1,16 +1,29 @@
 import { redirect } from "react-router-dom";
-import { auth } from "../config/firebase";
-import { discardIncompleteAccount, getProfile, hasProfile, isProfileMissingError, logout } from "../services/auth.service";
-import { getDashboardData, getManagerSummary } from "../services/dashboard.service";
-import { consumeRegisteredFlash } from "./flash-messages";
-import { clearGoogleSignUpPending, isGoogleSignUpPending } from "./google-sign-up";
-import { getPostLoginPath, peekPendingJoinCode } from "./pending-join";
+import { auth } from "../../config/firebase";
+import { discardIncompleteAccount, getProfile, hasProfile, isProfileMissingError, logout } from "../../services/auth.service";
+import { getMyLeagues } from "../../services/league.service";
+import { consumeRegisteredFlash } from "../flash-messages";
+import { clearGoogleSignUpPending, isGoogleSignUpPending } from "../google-sign-up";
+import { getPostLoginPath, peekPendingJoinCode } from "../pending-join";
 
 async function discardAbandonedSignUp(): Promise<void> {
     clearGoogleSignUpPending();
     await discardIncompleteAccount();
 }
 
+/** Data of the sidebar: how many leagues the user plays. It is not needed to use the app, so a failure only hides it. */
+export interface ManagerSummary {
+    leaguesCount: number;
+}
+
+async function findManagerSummary(): Promise<ManagerSummary | null> {
+    try {
+        return {leaguesCount: (await getMyLeagues()).length};
+    } catch (error) {
+        console.error('Failed to load the number of leagues of the user', error);
+        return null;
+    }
+}
 
 export async function protectedLoader() {
     await auth.authStateReady();
@@ -27,8 +40,7 @@ export async function protectedLoader() {
 
     try {
         const profile = await getProfile();
-        const summary = await getManagerSummary();
-        return {profile, summary};
+        return {profile, summary: await findManagerSummary()};
     } catch (error) {
         console.error('Failed to load the authenticated user profile', error);
         if (isProfileMissingError(error)) {
@@ -100,9 +112,4 @@ export async function completeProfileLoader() {
 export function loginLoader() {
     // pendingJoinCode: an invitation link was opened without a session (notice above the form).
     return {registeredEmail: consumeRegisteredFlash(), pendingJoinCode: peekPendingJoinCode()};
-}
-
-/** Loader of HomePage: initial data for the dashboard cards. */
-export function homeLoader() {
-    return getDashboardData();
 }

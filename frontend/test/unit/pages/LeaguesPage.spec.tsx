@@ -7,17 +7,18 @@ import type { MyLeague } from '../../../src/services/league.service';
 import { JOINED_LEAGUE, MY_LEAGUE } from '../../helpers/league-fixtures';
 import { renderWithRouter } from '../../helpers/render-with-router';
 
-vi.mock('../../../src/hooks/useManagerSummary', () => ({useManagerSummary: () => ({globalRank: 1, currentGameweek: 24})}));
+vi.mock('../../../src/hooks/useManagerSummary', () => ({useManagerSummary: () => ({leaguesCount: 1})}));
 
 function renderPage({
     leagues = [MY_LEAGUE],
     pendingJoinCode = null,
+    openJoin = false,
     action = vi.fn(async () => null)
-}: {leagues?: MyLeague[]; pendingJoinCode?: string | null; action?: ActionFunction} = {}) {
+}: {leagues?: MyLeague[]; pendingJoinCode?: string | null; openJoin?: boolean; action?: ActionFunction} = {}) {
     renderWithRouter({
         path: '/leagues',
         element: <LeaguesPage/>,
-        loader: () => ({leagues, pendingJoinCode}),
+        loader: () => ({leagues, pendingJoinCode, openJoin}),
         action,
         routes: [{path: '/leagues/new', element: <p>Create league page</p>}]
     });
@@ -63,6 +64,14 @@ describe('LeaguesPage', () => {
 
         await waitFor(() => expect(screen.getByRole('dialog', {name: 'Unirse a una liga'})).toHaveAttribute('open'));
         expect(screen.getByLabelText('Código de invitación')).toHaveValue('A7KQ2M');
+    });
+
+    it('opens the empty join dialog when the home page asks for it', async () => {
+        // Expected: the dialog open by itself with no code typed.
+        renderPage({openJoin: true});
+
+        await waitFor(() => expect(screen.getByRole('dialog', {name: 'Unirse a una liga'})).toHaveAttribute('open'));
+        expect(screen.getByLabelText('Código de invitación')).toHaveValue('');
     });
 
     it('shows the error of the action inside the dialog', async () => {
