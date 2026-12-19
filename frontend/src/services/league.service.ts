@@ -38,7 +38,8 @@ export interface LeagueMember {
     teamName: string;
     userId: number;
     userName: string;
-    totalPoints: number;
+    totalPoints: number;        //Points of the closed matchdays
+    livePoints: number;         //Provisional points of the started matchdays that are not closed yet
 }
 
 export interface LeagueMultipliers {
@@ -147,13 +148,4 @@ export function joinLeague(joinCode: string, teamName?: string): Promise<JoinedL
 
 export function renameLeague(leagueId: number, name: string): Promise<LeagueDetail> {
     return apiRequest<LeagueDetail>(`/leagues/${leagueId}/name`, {method: 'PATCH', body: JSON.stringify({name})});
-}
-
-/**
- * Matchdays already played in the league, for the standings selector.
- * TODO: the backend has no matchdays yet (scoring branch). When it has, request them here and add the
- * request of the points of one matchday, used by leagueDetailLoader when a matchday is selected.
- */
-export function getPlayedMatchdays(_leagueId: number): Promise<number[]> {
-    return Promise.resolve([]);
 }

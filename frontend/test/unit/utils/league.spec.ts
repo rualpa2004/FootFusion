@@ -13,6 +13,13 @@ describe('buildStandings', () => {
             [3, 3, false]
         ]);
     });
+
+    it('adds the live points of the matchday being played to the total', () => {
+        // Expected: 30 closed + 12 live = 42 points, with the 12 live points kept apart for the "+12 en directo" note.
+        const [standing] = buildStandings([member(1, 30, {livePoints: 12})], 1);
+
+        expect([standing.points, standing.livePoints]).toEqual([42, 12]);
+    });
 });
 
 describe('shouldShowPodium', () => {
