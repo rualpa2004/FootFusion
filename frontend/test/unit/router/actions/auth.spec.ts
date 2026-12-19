@@ -24,6 +24,7 @@ import {
     login,
     logout,
     register,
+    rememberSession,
     resendVerificationEmail
 } from '../../../../src/services/auth.service';
 
@@ -32,6 +33,7 @@ vi.mock('../../../../src/services/auth.service', () => ({
     login: vi.fn(),
     logout: vi.fn(),
     register: vi.fn(),
+    rememberSession: vi.fn(),
     resendVerificationEmail: vi.fn(),
     hasProfile: vi.fn(),
     createProfile: vi.fn(),
@@ -93,6 +95,31 @@ describe('loginAction', () => {
         expect(result).toEqual({fieldErrors: {email: 'El correo no tiene un formato válido.'}});
     });
 
+    it.each(['apex@example..com', 'apex@.com', 'apex@example.com.', 'apex@example'])('rejects the email %s', async (email) => {
+        // Expected: fieldErrors.email = "El correo no tiene un formato válido." (empty domain parts or no dot).
+        const result = await loginAction(submit({...VALID_LOGIN, email}));
+
+        expect(result).toEqual({fieldErrors: {email: 'El correo no tiene un formato válido.'}});
+    });
+
+    it.each(['ana.perez@alum.us.es', 'a+b@x.co'])('accepts the email %s', async (email) => {
+        // Expected: no field error and login() called with that email.
+        await loginAction(submit({...VALID_LOGIN, email}));
+
+        expect(login).toHaveBeenCalledWith(email, 'secret123');
+    });
+
+    it('checks a long email with many dots without slowing down', async () => {
+        // Expected: the format error in well under a second (the previous pattern backtracked over every dot).
+        const email = `a@${'b.'.repeat(50_000)}@`;
+        const start = performance.now();
+
+        const result = await loginAction(submit({...VALID_LOGIN, email}));
+
+        expect(result).toEqual({fieldErrors: {email: 'El correo no tiene un formato válido.'}});
+        expect(performance.now() - start).toBeLessThan(1000);
+    });
+
     it('requires the password', async () => {
         // Expected: fieldErrors.password = "Introduce tu contraseña."
         const result = await loginAction(submit({...VALID_LOGIN, password: ''}));
@@ -115,6 +142,22 @@ describe('loginAction', () => {
 
         expect(login).toHaveBeenCalledWith('apex@example.com', 'secret123');
         expectRedirect(result, '/home');
+    });
+
+    it('keeps the session only in the tab when "Recordarme" is not checked', async () => {
+        // Expected: rememberSession(false) called before login().
+        await loginAction(submit(VALID_LOGIN));
+
+        expect(rememberSession).toHaveBeenCalledWith(false);
+        expect(vi.mocked(rememberSession).mock.invocationCallOrder[0]).toBeLessThan(vi.mocked(login).mock.invocationCallOrder[0]);
+    });
+
+    it('remembers the session when "Recordarme" is checked', async () => {
+        // Expected: rememberSession(true) called before login().
+        await loginAction(submit({...VALID_LOGIN, rememberMe: 'on'}));
+
+        expect(rememberSession).toHaveBeenCalledWith(true);
+        expect(vi.mocked(rememberSession).mock.invocationCallOrder[0]).toBeLessThan(vi.mocked(login).mock.invocationCallOrder[0]);
     });
 
     it('redirects to /leagues when an invitation link is waiting', async () => {

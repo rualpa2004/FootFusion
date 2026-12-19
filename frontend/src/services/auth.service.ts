@@ -1,10 +1,13 @@
 import {
+    browserLocalPersistence,
+    browserSessionPersistence,
     createUserWithEmailAndPassword,
     deleteUser,
     GoogleAuthProvider,
     sendEmailVerification,
     sendPasswordResetEmail,
     signInWithEmailAndPassword,
+    setPersistence,
     signInWithPopup,
     signOut
 } from "firebase/auth";
@@ -106,6 +109,12 @@ export async function register(name: string, email: string, password: string): P
     } catch (error) {
         throw matchError(error);
     }
+}
+
+// "Recordarme": chooses where Firebase keeps the session of the next sign-in. With true it is kept in the browser
+// storage and survives closing it; with false it only lasts while the tab is open (it survives reloading the page).
+export function rememberSession(remember: boolean): Promise<void> {
+    return setPersistence(auth, remember ? browserLocalPersistence : browserSessionPersistence);
 }
 
 /**

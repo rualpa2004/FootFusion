@@ -1,4 +1,5 @@
 import { CircleAlert, CircleCheck, Mail, MailCheck, Trophy } from "lucide-react";
+import { useState } from "react";
 import { Form, Link, useActionData, useLoaderData, useNavigation } from "react-router-dom";
 import { AuthCard } from "../components/auth/AuthCard";
 import { GoogleSignInButton } from "../components/auth/GoogleSignInButton";
@@ -57,6 +58,8 @@ export function LoginPage() {
     const navigation = useNavigation();
     const isSubmitting = navigation.state === 'submitting';
     const isResending = isSubmitting && navigation.formData?.get('intent') === RESEND_VERIFICATION_INTENT;
+    // "Recordarme" is read by loginAction from the form and passed to the Google button, which is outside the form
+    const [remember, setRemember] = useState(false);
     // Masked email of the account just created, only right after registerAction redirects here
     // (one-time flash message read by loginLoader).
     // pendingJoinCode: the user opened a league invitation link without a session.
@@ -110,8 +113,13 @@ export function LoginPage() {
 
                 <div className="flex items-center justify-between">
                     <label className="flex cursor-pointer items-center gap-2 text-xs text-text">
-                        {/* TODO: sent as 'rememberMe' but not used yet; see the note in loginAction. */}
-                        <input type="checkbox" name="rememberMe" className="size-4 accent-primary"/>
+                        <input
+                            type="checkbox"
+                            name="rememberMe"
+                            checked={remember}
+                            onChange={(event) => setRemember(event.currentTarget.checked)}
+                            className="size-4 accent-primary"
+                        />
                         Recordarme
                     </label>
                     {/* TODO: password recovery. In the future this will call sendPasswordResetEmail(auth, email)
@@ -126,7 +134,7 @@ export function LoginPage() {
                 />
             </Form>
 
-            <GoogleSignInButton label="Continuar con Google"/>
+            <GoogleSignInButton label="Continuar con Google" remember={remember}/>
 
             <p className="text-center text-xs leading-[18px] text-muted">
                 ¿Nuevo en FootFusion?{' '}

@@ -3,9 +3,11 @@ import userEvent from '@testing-library/user-event';
 import type { ActionFunction } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
 import { LoginPage } from '../../../src/pages/LoginPage';
+import { rememberSession } from '../../../src/services/auth.service';
 import { renderWithRouter } from '../../helpers/render-with-router';
 
 vi.mock('../../../src/services/auth.service', () => ({
+    rememberSession: vi.fn(),
     signInWithGoogle: vi.fn()
 }));
 
@@ -87,6 +89,31 @@ describe('LoginPage', () => {
         expect(await screen.findByRole('status')).toHaveTextContent(
             'Te han invitado a una liga. Inicia sesión o crea una cuenta para unirte con el código A7KQ2M.'
         );
+    });
+
+    it('leaves "Recordarme" unchecked and passes it to the Google sign-in', async () => {
+        // Expected: the checkbox unchecked, rememberSession(false) for Google, and true after checking it.
+        renderLoginPage();
+
+        const checkbox = await screen.findByRole('checkbox', {name: 'Recordarme'});
+        expect(checkbox).not.toBeChecked();
+        expect(rememberSession).toHaveBeenLastCalledWith(false);
+
+        await userEvent.click(checkbox);
+
+        expect(rememberSession).toHaveBeenLastCalledWith(true);
+    });
+
+    it('sends "Recordarme" to the route action when checked', async () => {
+        // Expected: the form data includes rememberMe = "on".
+        const {action, calls} = recordingAction();
+        renderLoginPage({action});
+
+        await userEvent.click(await screen.findByRole('checkbox', {name: 'Recordarme'}));
+        await fillAndSubmit('apex@example.com', 'secret123');
+
+        await waitFor(() => expect(action).toHaveBeenCalledTimes(1));
+        expect(calls[0]).toEqual({email: 'apex@example.com', password: 'secret123', rememberMe: 'on'});
     });
 
     it('sends the typed values to the route action', async () => {

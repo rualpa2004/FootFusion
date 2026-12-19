@@ -4,10 +4,11 @@ import { FirebaseError } from 'firebase/app';
 import { redirect, type ActionFunction } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
 import { GoogleSignInButton } from '../../../../src/components/auth/GoogleSignInButton';
-import { signInWithGoogle } from '../../../../src/services/auth.service';
+import { rememberSession, signInWithGoogle } from '../../../../src/services/auth.service';
 import { renderWithRouter } from '../../../helpers/render-with-router';
 
 vi.mock('../../../../src/services/auth.service', () => ({
+    rememberSession: vi.fn(),
     signInWithGoogle: vi.fn()
 }));
 
@@ -27,6 +28,21 @@ function renderGoogleButton(googleAction: ActionFunction) {
 }
 
 describe('GoogleSignInButton', () => {
+    it('remembers the session by default (register page, without checkbox)', () => {
+        // Expected: rememberSession(true) as soon as the button is shown.
+        renderGoogleButton(vi.fn(async () => null));
+
+        expect(rememberSession).toHaveBeenLastCalledWith(true);
+    });
+
+    it('keeps the session only in the tab when told so, before any click', () => {
+        // Expected: rememberSession(false) without clicking (the Google window must open straight from the click).
+        renderWithRouter({path: '/login', element: <GoogleSignInButton label="Continuar con Google" remember={false}/>});
+
+        expect(rememberSession).toHaveBeenLastCalledWith(false);
+        expect(signInWithGoogle).not.toHaveBeenCalled();
+    });
+
     it('renders the button with its label and the legal notice', () => {
         // Expected: "Continuar con Google" and the terms notice for Google sign-ups.
         renderGoogleButton(vi.fn(async () => null));
