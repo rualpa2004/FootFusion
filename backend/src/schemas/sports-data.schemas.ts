@@ -36,6 +36,8 @@ export class SportsMatch {
     @Prop() competition_id!: number;
     @Prop() round?: string;             // e.g. "Regular Season - 12"
     @Prop() stats_synced?: boolean;
+    @Prop() home_team_id?: number;      // Team external_id (null when the ETL could not link the team)
+    @Prop() away_team_id?: number;
 }
 
 // Stats of a player in a match (box-score and events), written by the ETL

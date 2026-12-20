@@ -18,6 +18,22 @@ export const SCORING_OPTIONS = {
 export type ScoringSetting = keyof typeof SCORING_OPTIONS;
 export type ScoringSettings = Record<ScoringSetting, number>;
 
+// Default scoring: the values the create league form starts with (STANDARD_SCORING in the frontend). Each league scores
+// with its own settings, so the global rankings of the public page need a common one.
+export const DEFAULT_SCORING: ScoringSettings = {
+    minutesMaxPoints: 2,
+    forwardGoalPoints: 4,
+    assistPoints: 3,
+    defenderCleanSheetPoints: 4,
+    goalsConcededPenalty: -1,
+    yellowCardPenalty: -1,
+    redCardPenalty: -2,
+    missedPenaltyPenalty: -1,
+    ownGoalPenalty: -2,
+    duelsWonPoints: 1,
+    foulsCommittedPenalty: -1
+};
+
 // Minutes tiers: more than 30', more than 60' and 90' or more. With a maximum of M points only the last M tiers score
 // (1 point each), so completing the match always scores.
 export const MINUTES_TIERS = [31, 61, 90];
