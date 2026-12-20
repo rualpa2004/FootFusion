@@ -18,6 +18,7 @@ import { AccountCleanupModule } from './modules/account-cleanup.module';
 import { SportsDataModule } from './modules/sports-data.module';
 import { ScheduleModule } from '@nestjs/schedule';
 import { TeamModule } from './modules/team.module';
+import { PublicStatsModule } from './modules/public-stats.module';
 
 @Module({
   imports: [
@@ -54,6 +55,7 @@ import { TeamModule } from './modules/team.module';
     OfferModule,
     SportsDataModule,
     TeamModule,
+    PublicStatsModule,
     // Periodic tasks (@Cron), e.g. the hourly cleanup of incomplete sign-ups.
     ScheduleModule.forRoot(),
     AccountCleanupModule

@@ -11,7 +11,7 @@ import { SportsDataModule } from "./sports-data.module";
 import { MatchdayModule } from "./matchday.module";
 import { LineupModule } from "./lineup.module";
 
-// Squads and lineups of the teams of a league (HU13, HU14, HU15)
+// Squads and lineups of the teams of a league
 @Module({
     imports: [
         LeagueModule,

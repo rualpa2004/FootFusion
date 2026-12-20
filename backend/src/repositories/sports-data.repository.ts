@@ -41,6 +41,28 @@ export interface PlayerCardData {
     positionGroup?: string;
     teamName?: string;
     teamLogo?: string;
+    teamCompetitionIds?: number[];      // Competitions of his team
+}
+
+// Match of the calendar with its teams (team external_ids, null when the ETL could not link them)
+export interface FixtureData {
+    date: Date;
+    competitionId: number;
+    round: string | null;
+    homeTeamId: number | null;
+    awayTeamId: number | null;
+}
+
+export interface TeamData {
+    name: string;
+    logo?: string;
+}
+
+// Goals and assists of a player added up over some matches
+export interface SeasonTotals {
+    playerId: number;
+    goals: number;
+    assists: number;
 }
 
 @Injectable()
@@ -113,7 +135,8 @@ export class SportsDataRepository {
                 photo: player.photo ?? undefined,
                 positionGroup: player.position_group ?? undefined,
                 teamName: team?.name,
-                teamLogo: team?.logo ?? undefined
+                teamLogo: team?.logo ?? undefined,
+                teamCompetitionIds: team?.competition_ids ?? []
             }];
         }));
     }
@@ -139,6 +162,43 @@ export class SportsDataRepository {
             competitionId: match.competition_id,
             statsSynced: match.stats_synced === true
         }));
+    }
+
+    // Matches of the competitions with the kick-off in [from, to), with their teams, the earliest first
+    async findFixturesBetween(competitionIds: number[], from: Date, to: Date): Promise<FixtureData[]> {
+        const matches = await this.matchModel.find(
+            {competition_id: {$in: competitionIds}, date: {$gte: from.toISOString(), $lt: to.toISOString()}},
+            {date: 1, competition_id: 1, round: 1, home_team_id: 1, away_team_id: 1}
+        ).sort({date: 1}).lean();
+        return matches.map((match) => ({
+            date: new Date(match.date),
+            competitionId: match.competition_id,
+            round: match.round ?? null,
+            homeTeamId: match.home_team_id ?? null,
+            awayTeamId: match.away_team_id ?? null
+        }));
+    }
+
+    async findTeams(externalTeamIds: number[]): Promise<Map<number, TeamData>> {
+        const teams = await this.teamModel.find({external_id: {$in: externalTeamIds}}, {external_id: 1, name: 1, logo: 1}).lean();
+        return new Map(teams.map((team) => [team.external_id, {name: team.name, logo: team.logo ?? undefined}]));
+    }
+
+    // Matches of the competitions played before a moment whose player stats are already loaded
+    countMatchesWithStats(competitionIds: number[], before: Date): Promise<number> {
+        return this.matchModel.countDocuments(
+            {competition_id: {$in: competitionIds}, stats_synced: true, date: {$lt: before.toISOString()}}
+        );
+    }
+
+    // Goals and assists of every player that took part in the matches, added up in the database
+    async findSeasonTotals(matchIds: number[]): Promise<SeasonTotals[]> {
+        if (matchIds.length === 0) return [];
+        const totals = await this.statsModel.aggregate<{_id: number; goals: number; assists: number}>([
+            {$match: {match_id: {$in: matchIds}}},
+            {$group: {_id: '$player_id', goals: {$sum: '$goals'}, assists: {$sum: '$assists'}}}
+        ]);
+        return totals.map((item) => ({playerId: item._id, goals: item.goals, assists: item.assists}));
     }
 
     // Stats of the players in the matches (of every player when no ids are given)
