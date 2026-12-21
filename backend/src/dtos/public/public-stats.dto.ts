@@ -2,6 +2,13 @@
 // so the whole page uses the same numbering whatever the competition filter. There is no user name,
 // email or fantasy team name: only counts and football players, whose data is already public.
 
+// Competition of the filter (the page has no other public way to get them)
+export class PublicCompetitionDTO {
+    id: number;
+    name: string;
+    logo?: string;
+}
+
 export class PublicCountersDTO {
     managers: number;
     leagues: number;
@@ -106,6 +113,7 @@ export class RecordsDTO {
 export class PublicStatsDTO {
     generatedAt: Date;
     competitionId: number | null;
+    competitions: PublicCompetitionDTO[];
     counters: PublicCountersDTO;
     formPlayers: FormPlayersDTO;
     teamOfTheMatchday: TeamOfTheMatchdayDTO | null;
