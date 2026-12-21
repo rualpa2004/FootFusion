@@ -67,7 +67,10 @@ describe('PublicStatsService', () => {
         jest.clearAllMocks();
         matches = [match(11, 1, LALIGA), match(21, 2, LALIGA), match(31, 3, LALIGA), match(32, 3, CHAMPIONS), match(41, 4, LALIGA)];
         sportsData = {
-            findCompetitions: jest.fn().mockResolvedValue([{id: CHAMPIONS, name: 'Champions League'}, {id: LALIGA, name: 'LaLiga'}]),
+            findCompetitions: jest.fn().mockResolvedValue([
+                {id: CHAMPIONS, name: 'Champions League', logo: 'cl.png', countryName: 'World'},
+                {id: LALIGA, name: 'LaLiga', countryName: 'Spain'}
+            ]),
             findMatchesBetween: jest.fn((ids: number[], from: Date, to: Date) => Promise.resolve(matches.filter((item) =>
                 ids.includes(item.competitionId) && item.date.getTime() >= from.getTime() && item.date.getTime() < to.getTime()
             ))),
@@ -113,6 +116,16 @@ describe('PublicStatsService', () => {
         expect(result.competitionId).toBeNull();
         expect(result.counters).toEqual({managers: 12, leagues: 3, teams: 10, competitions: 2, matchesWithStats: 4});
         expect(sportsData.countMatchesWithStats).toHaveBeenCalledWith([CHAMPIONS, LALIGA], NOW);
+    });
+
+    it('lists every competition for the filter, also when one is chosen', async () => {
+        // Expected: id, name and logo of both competitions in the order they are read (without the country).
+        const {competitions} = await service.getStats(LALIGA);
+
+        expect(competitions).toEqual([
+            {id: CHAMPIONS, name: 'Champions League', logo: 'cl.png'},
+            {id: LALIGA, name: 'LaLiga', logo: undefined}
+        ]);
     });
 
     it('ranks the players in form over the last 3 closed matchdays with the default scoring', async () => {

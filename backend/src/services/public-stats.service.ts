@@ -13,7 +13,7 @@ import {
 } from "../config/public-stats.constants";
 import {
     FixtureDTO, FormPlayersDTO, LeaderDTO, LeadersDTO, MostPickedDTO, NextMatchdayDTO, PlayerRecordDTO,
-    PublicCountersDTO, PublicPlayerDTO, PublicStatsDTO, RecordsDTO, TeamOfTheMatchdayDTO
+    PublicCompetitionDTO, PublicCountersDTO, PublicPlayerDTO, PublicStatsDTO, RecordsDTO, TeamOfTheMatchdayDTO
 } from "../dtos/public/public-stats.dto";
 
 // Points of each player (external id) on a closed matchday, with the default scoring
@@ -88,6 +88,8 @@ export class PublicStatsService {
         return {
             generatedAt: new Date(),
             competitionId: filter,
+            // Sorted by name, as they are read
+            competitions: competitions.map(({id, name, logo}): PublicCompetitionDTO => ({id, name, logo})),
             counters,
             formPlayers: await this.formPlayers(scored, context),
             teamOfTheMatchday: await this.teamOfTheMatchday(scored.at(-1) ?? null, context),
