@@ -30,7 +30,7 @@ function MatchList({matchday, competitions}: Readonly<{matchday: NextMatchday; c
 
     return (
         <>
-            <div role="group" aria-label="Competición" className={`mx-4 mt-6 sm:mx-14 ${FILTER_BAR_CLASSES}`}>
+            <fieldset aria-label="Competición" className={`mx-4 min-w-0 mt-6 sm:mx-14 ${FILTER_BAR_CLASSES}`}>
                 <span aria-hidden className="mr-1 text-xs font-bold text-muted">Competición</span>
                 <button
                     type="button"
@@ -58,7 +58,7 @@ function MatchList({matchday, competitions}: Readonly<{matchday: NextMatchday; c
                         </button>
                     );
                 })}
-            </div>
+            </fieldset>
             <div className="flex flex-col gap-4 px-4 py-7 sm:px-14">
                 {matchesByDay(shown).map(({day, matches: dayMatches}) => (
                     <section key={day} aria-label={day} className="flex flex-col gap-1.5">
