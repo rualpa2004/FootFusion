@@ -23,7 +23,7 @@ export interface PlayerRecordRow {
 
 export interface MostPickedRow {
     externalPlayerId: number;
-    picks: number;
+    leagues: number;
 }
 
 // Leagues that closed some matchday: their competitions and their last closed matchday
@@ -81,7 +81,7 @@ export class PublicStatsRepository {
         };
     }
 
-    // Starter picked by the most teams on the last closed matchday of their league
+    // Starter in the most leagues on their last closed matchday
     async findMostPicked(): Promise<MostPickedRow | null> {
         const row = await this.playerScores.createQueryBuilder('player')
             .innerJoin('player.matchdayScore', 'score')
@@ -89,24 +89,15 @@ export class PublicStatsRepository {
             .innerJoin('team.league', 'league')
             .innerJoin('player.playerProperty', 'property')
             .select('property.externalPlayerId', 'externalPlayerId')
-            .addSelect('COUNT(*)', 'picks')
+            .addSelect('COUNT(DISTINCT team.leagueId)', 'leagues')
             .where('score.matchday = league.lastClosedMatchday')
             .groupBy('property.externalPlayerId')
-            .orderBy('picks', 'DESC')
+            .orderBy('leagues', 'DESC')
             .addOrderBy('property.externalPlayerId', 'ASC')
             .limit(1)
             .getRawOne<Record<keyof MostPickedRow, string | number>>();
         if (!row) return null;
-        return {externalPlayerId: Number(row.externalPlayerId), picks: Number(row.picks)};
-    }
-
-    // Teams that scored the last closed matchday of their league (also with an incomplete lineup)
-    countTeamsOnLastClosedMatchday(): Promise<number> {
-        return this.scores.createQueryBuilder('score')
-            .innerJoin('score.teamFantasy', 'team')
-            .innerJoin('team.league', 'league')
-            .where('score.matchday = league.lastClosedMatchday')
-            .getCount();
+        return {externalPlayerId: Number(row.externalPlayerId), leagues: Number(row.leagues)};
     }
 
     async findLeagueCompetitionIds(leagueId: number): Promise<number[]> {
