@@ -19,6 +19,7 @@ import { PlayerPropertyModule } from "./player-property.module";
 import { SportsDataModule } from "./sports-data.module";
 import { MatchdayModule } from "./matchday.module";
 import { LineupModule } from "./lineup.module";
+import { MatchdayScoringModule } from "./matchday-scoring.module";
 
 @Module({
     imports: [
@@ -29,7 +30,8 @@ import { LineupModule } from "./lineup.module";
         PlayerPropertyModule,
         SportsDataModule,
         MatchdayModule,
-        LineupModule
+        LineupModule,
+        MatchdayScoringModule
     ],
     controllers: [LeagueController],
     providers: [

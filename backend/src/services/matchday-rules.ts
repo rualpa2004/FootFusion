@@ -75,6 +75,12 @@ export function findNext(calendar: Matchday[], now: Date): Matchday | null {
     return calendar.find((matchday) => matchday.locksAt.getTime() > now.getTime()) ?? null;
 }
 
+// Matchdays a league can show: from its first one to the next one to be played (or the last one when the season ended)
+export function availableMatchdays(calendar: Matchday[], firstMatchday: number, next: Matchday | null): Matchday[] {
+    const last = next?.number ?? calendar.at(-1)?.number ?? 0;
+    return calendar.filter((matchday) => matchday.number >= firstMatchday && matchday.number <= last);
+}
+
 // Matchday being played (its first match has started and it has not ended yet)
 export function findCurrent(calendar: Matchday[], now: Date): Matchday | null {
     return calendar.find((matchday) =>

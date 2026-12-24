@@ -8,7 +8,8 @@ const MS_PER_DAY = 24 * 60 * 60 * 1000;
 // back a fixed number of days instead of new Date().
 @Injectable()
 export class SimulatedClockService {
-    private readonly offsetMs: number;
+    // How far back the game is from the real date
+    readonly offsetMs: number;
 
     constructor(configService: ConfigService) {
         // A missing, empty or non-numeric value falls back to the default

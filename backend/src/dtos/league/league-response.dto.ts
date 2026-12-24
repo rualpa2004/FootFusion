@@ -105,21 +105,24 @@ export class LeagueMultipliersResponseDTO {
     }
 }
 
-// A team of the league ranking
+// A team of the league ranking. totalPoints: points of the closed matchdays; livePoints: provisional points of the
+// matchday being played (HU59); the ranking is ordered by both together.
 export class LeagueMemberDTO {
     teamId: number;
     teamName: string;
     userId: number;
     userName: string;
     totalPoints: number;
+    livePoints: number;
 
     // team: loaded with its user
-    constructor(team: TeamFantasy) {
+    constructor(team: TeamFantasy, livePoints = 0) {
         this.teamId = team.id;
         this.teamName = team.name;
         this.userId = team.userId;
         this.userName = team.user?.name;
         this.totalPoints = team.totalPoints;
+        this.livePoints = livePoints;
     }
 }
 
@@ -141,8 +144,12 @@ export class LeagueDetailDTO {
     competitions: CompetitionResponseDTO[];
     members: LeagueMemberDTO[];
 
-    // teams: the league ranking (ordered by points), loaded with their users. userId: the user making the request
-    constructor(league: League, userId: number, scoring: ScoringSettings | null, competitions: CompetitionResponseDTO[], teams: TeamFantasy[]) {
+    // teams: the league ranking (ordered by points), loaded with their users. userId: the user making the request.
+    // livePoints: provisional points of each team (teamId -> points); with them the ranking is ordered again.
+    constructor(
+        league: League, userId: number, scoring: ScoringSettings | null, competitions: CompetitionResponseDTO[],
+        teams: TeamFantasy[], livePoints: Map<number, number> = new Map()
+    ) {
         this.id = league.id;
         this.name = league.name;
         this.joinCode = league.joinCode;
@@ -157,6 +164,9 @@ export class LeagueDetailDTO {
         this.multipliers = new LeagueMultipliersResponseDTO(league);
         this.scoring = scoring;
         this.competitions = competitions;
-        this.members = teams.map((team) => new LeagueMemberDTO(team));
+        // Array.sort is stable, so teams with the same points keep the order of the ranking
+        this.members = teams
+            .map((team) => new LeagueMemberDTO(team, livePoints.get(team.id) ?? 0))
+            .sort((a, b) => (b.totalPoints + b.livePoints) - (a.totalPoints + a.livePoints));
     }
 }
