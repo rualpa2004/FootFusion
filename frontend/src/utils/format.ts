@@ -11,6 +11,7 @@ const MATCHDAY_TIME_ZONE = 'Europe/Madrid';
 const weekdayFormatter = new Intl.DateTimeFormat('es-ES', {weekday: 'long', timeZone: MATCHDAY_TIME_ZONE});
 
 const dayMonthFormatter = new Intl.DateTimeFormat('es-ES', {day: 'numeric', month: 'numeric', timeZone: MATCHDAY_TIME_ZONE});
+const longDayFormatter = new Intl.DateTimeFormat('es-ES', {weekday: 'long', day: 'numeric', month: 'long', timeZone: MATCHDAY_TIME_ZONE});
 const timeFormatter = new Intl.DateTimeFormat('es-ES', {hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: MATCHDAY_TIME_ZONE});
 
 const POSITION_LABELS: Record<PositionGroup, string> = {
@@ -57,6 +58,25 @@ export function formatMatchdayTime(isoDate: string): string {
     return `${weekdayFormatter.format(date)} ${dayMonth} a las ${timeFormatter.format(date)}`;
 }
 
+function longDayParts(isoDate: string): {weekday: string; day: string; month: string} {
+    const parts = Object.fromEntries(longDayFormatter.formatToParts(new Date(isoDate)).map((part) => [part.type, part.value]));
+    return {weekday: parts.weekday, day: parts.day, month: parts.month};
+}
+
+// Day in words, in Spanish time: "viernes 19 de diciembre".
+export function formatLongDay(isoDate: string): string {
+    const {weekday, day, month} = longDayParts(isoDate);
+    return `${weekday} ${day} de ${month}`;
+}
+
+// Days between two dates
+export function formatDayRange(from: string, to: string): string {
+    if (formatLongDay(from) === formatLongDay(to)) return `el ${formatLongDay(from)}`;
+    const start = longDayParts(from);
+    const startText = start.month === longDayParts(to).month ? `${start.weekday} ${start.day}` : formatLongDay(from);
+    return `del ${startText} al ${formatLongDay(to)}`;
+}
+
 export function formatRank(position: number): string {
     return `${position}.º`;
 }
@@ -85,15 +105,22 @@ export function formatPointsDelta(value: number): string {
     return value < 0 ? `−${Math.abs(value)}` : `+${value}`;
 }
 
-/** Returns the remaining time until `isoDate` as "1d 14h 42m", or "0d 0h 0m" if it already passed. */
-export function formatTimeRemaining(isoDate: string, now: number = Date.now()): string {
-    const remainingMs = Math.max(0, new Date(isoDate).getTime() - now);
-    const totalMinutes = Math.floor(remainingMs / 60_000);
-    const days = Math.floor(totalMinutes / (60 * 24));
-    const hours = Math.floor((totalMinutes % (60 * 24)) / 60);
-    const minutes = totalMinutes % 60;
+export interface TimeRemaining {
+    days: number;
+    hours: number;
+    minutes: number;
+}
 
-    return `${days}d ${hours}h ${minutes}m`;
+/** Whole days, hours and minutes left until `isoDate`; null once it has passed. */
+export function timeRemaining(isoDate: string, now: number): TimeRemaining | null {
+    const remainingMs = new Date(isoDate).getTime() - now;
+    if (remainingMs <= 0) return null;
+    const totalMinutes = Math.floor(remainingMs / 60_000);
+    return {
+        days: Math.floor(totalMinutes / (60 * 24)),
+        hours: Math.floor((totalMinutes % (60 * 24)) / 60),
+        minutes: totalMinutes % 60
+    };
 }
 
 /**

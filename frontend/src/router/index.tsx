@@ -10,6 +10,7 @@ import { LandingPage } from "../pages/LandingPage";
 import { LeagueDetailPage } from "../pages/LeagueDetailPage";
 import { LeaguesPage } from "../pages/LeaguesPage";
 import { LoginPage } from "../pages/LoginPage";
+import { NextMatchdayPage } from "../pages/NextMatchdayPage";
 import { ProfilePage } from "../pages/ProfilePage";
 import { RegisterPage } from "../pages/RegisterPage";
 import { TeamPage } from "../pages/TeamPage";
@@ -25,6 +26,7 @@ import { homeLoader } from "./loaders/home";
 import { createLeagueLoader, joinLinkLoader, leagueDetailLoader, leaguesLoader } from "./loaders/league";
 import { profileAction } from "./actions/profile";
 import { profileLoader } from "./loaders/profile";
+import { landingLoader, nextMatchdayLoader } from "./loaders/public";
 import { PROTECTED_ROUTE_ID } from "./route-ids";
 import { saveLineupAction } from "./actions/team";
 import { lineupShortcutLoader, teamLoader } from "./loaders/team";
@@ -36,7 +38,9 @@ export const router = createBrowserRouter([
         HydrateFallback: LoadingScreen,
         ErrorBoundary: RouteErrorPage,
         children: [
-            {path: '/', element: <LandingPage/>},
+            // Public pages: the same with or without a session
+            {path: '/', element: <LandingPage/>, loader: landingLoader},
+            {path: 'proxima-jornada', element: <NextMatchdayPage/>, loader: nextMatchdayLoader},
             {
                 element: <AuthLayout/>,
                 children: [
