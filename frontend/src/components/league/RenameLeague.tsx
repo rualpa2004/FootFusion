@@ -2,7 +2,7 @@ import { Check, Pencil, Trophy } from "lucide-react";
 import { useRef } from "react";
 import { useFetcher } from "react-router-dom";
 import { LEAGUE_NAME_MAX_LENGTH, LEAGUE_NAME_MIN_LENGTH } from "../../config/league.constants";
-import type { renameLeagueAction } from "../../router/league-actions";
+import type { renameLeagueAction } from "../../router/actions/league";
 import { FormAlert } from "../form/FormAlert";
 import { FormField } from "../form/FormField";
 import { PRIMARY_BUTTON_CLASSES } from "../form/button-styles";

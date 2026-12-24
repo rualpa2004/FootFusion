@@ -7,16 +7,18 @@ export const PODIUM_SIZE = 3;
 export interface Standing {
     position: number;
     member: LeagueMember;
-    points: number;
+    points: number;         //Closed matchdays plus the provisional points of the ones being played
+    livePoints: number;
     isCurrentUser: boolean;
 }
 
-/** Ranking of the members (the backend returns them ordered by points) with the user's own row marked. */
+/** Ranking of the members (the backend returns them ordered by total + live points) with the user's own row marked. */
 export function buildStandings(members: LeagueMember[], currentUserId: number): Standing[] {
     return members.map((member, index) => ({
         position: index + 1,
         member,
-        points: member.totalPoints,
+        points: member.totalPoints + member.livePoints,
+        livePoints: member.livePoints,
         isCurrentUser: member.userId === currentUserId
     }));
 }

@@ -9,8 +9,8 @@ import { SubmitButton } from "../components/form/SubmitButton";
 import { TextInput } from "../components/form/TextInput";
 import { UserAvatar } from "../components/UserAvatar";
 import { MANAGER_NAME_HINT, MANAGER_NAME_MAX_LENGTH } from "../config/user.constants";
-import { CANCEL_SIGN_UP_INTENT, type completeProfileAction } from "../router/actions";
-import type { completeProfileLoader } from "../router/loaders";
+import { CANCEL_SIGN_UP_INTENT, type completeProfileAction } from "../router/actions/auth";
+import type { completeProfileLoader } from "../router/loaders/auth";
 
 /**
  * Until "Empezar a jugar" succeeds there is no FootFusion profile; leaving the page deletes the account.

@@ -1,4 +1,4 @@
-import type { PlayerPosition } from "../services/dashboard.service";
+import type { PositionGroup } from "../config/league.constants";
 
 const numberFormatter = new Intl.NumberFormat('es-ES');
 // Spanish formatting skips the separator in 4-digit numbers ("1000"); amounts of money always use it.
@@ -11,9 +11,10 @@ const MATCHDAY_TIME_ZONE = 'Europe/Madrid';
 const weekdayFormatter = new Intl.DateTimeFormat('es-ES', {weekday: 'long', timeZone: MATCHDAY_TIME_ZONE});
 
 const dayMonthFormatter = new Intl.DateTimeFormat('es-ES', {day: 'numeric', month: 'numeric', timeZone: MATCHDAY_TIME_ZONE});
+const longDayFormatter = new Intl.DateTimeFormat('es-ES', {weekday: 'long', day: 'numeric', month: 'long', timeZone: MATCHDAY_TIME_ZONE});
 const timeFormatter = new Intl.DateTimeFormat('es-ES', {hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: MATCHDAY_TIME_ZONE});
 
-const POSITION_LABELS: Record<PlayerPosition, string> = {
+const POSITION_LABELS: Record<PositionGroup, string> = {
     GK: 'POR',
     DEF: 'DEF',
     MID: 'MED',
@@ -57,27 +58,69 @@ export function formatMatchdayTime(isoDate: string): string {
     return `${weekdayFormatter.format(date)} ${dayMonth} a las ${timeFormatter.format(date)}`;
 }
 
+function longDayParts(isoDate: string): {weekday: string; day: string; month: string} {
+    const parts = Object.fromEntries(longDayFormatter.formatToParts(new Date(isoDate)).map((part) => [part.type, part.value]));
+    return {weekday: parts.weekday, day: parts.day, month: parts.month};
+}
+
+// Day in words, in Spanish time: "viernes 19 de diciembre".
+export function formatLongDay(isoDate: string): string {
+    const {weekday, day, month} = longDayParts(isoDate);
+    return `${weekday} ${day} de ${month}`;
+}
+
+// Days between two dates
+export function formatDayRange(from: string, to: string): string {
+    if (formatLongDay(from) === formatLongDay(to)) return `el ${formatLongDay(from)}`;
+    const start = longDayParts(from);
+    const startText = start.month === longDayParts(to).month ? `${start.weekday} ${start.day}` : formatLongDay(from);
+    return `del ${startText} al ${formatLongDay(to)}`;
+}
+
 export function formatRank(position: number): string {
     return `${position}.º`;
 }
 
-export function formatPositionLabel(position: PlayerPosition): string {
+export function formatPositionLabel(position: PositionGroup): string {
     return POSITION_LABELS[position];
 }
 
-export function formatPrice(priceInMillions: number): string {
-    return `£${priceInMillions.toFixed(1)}M`;
+/** Hour and minute in Spanish time, for "Actualizado a las 21:42". */
+export function formatClockTime(isoDate: string): string {
+    return timeFormatter.format(new Date(isoDate));
 }
 
-/** Returns the remaining time until `isoDate` as "1d 14h 42m", or "0d 0h 0m" if it already passed. */
-export function formatTimeRemaining(isoDate: string, now: number = Date.now()): string {
-    const remainingMs = Math.max(0, new Date(isoDate).getTime() - now);
-    const totalMinutes = Math.floor(remainingMs / 60_000);
-    const days = Math.floor(totalMinutes / (60 * 24));
-    const hours = Math.floor((totalMinutes % (60 * 24)) / 60);
-    const minutes = totalMinutes % 60;
+/** Money earned in a matchday: 4100000 -> "+4,1 M€"; nothing earned -> "0 €". */
+export function formatReward(value: number): string {
+    return value > 0 ? `+${formatMillions(value)}` : '0 €';
+}
 
-    return `${days}d ${hours}h ${minutes}m`;
+/** Points of a player or a team, with the real minus sign: -2 -> "−2", 6 -> "6". */
+export function formatPoints(points: number): string {
+    return points < 0 ? `−${Math.abs(points)}` : String(points);
+}
+
+/** Points with their sign for the provisional part of a total: 23 -> "+23", -2 -> "−2". */
+export function formatPointsDelta(value: number): string {
+    return value < 0 ? `−${Math.abs(value)}` : `+${value}`;
+}
+
+export interface TimeRemaining {
+    days: number;
+    hours: number;
+    minutes: number;
+}
+
+/** Whole days, hours and minutes left until `isoDate`; null once it has passed. */
+export function timeRemaining(isoDate: string, now: number): TimeRemaining | null {
+    const remainingMs = new Date(isoDate).getTime() - now;
+    if (remainingMs <= 0) return null;
+    const totalMinutes = Math.floor(remainingMs / 60_000);
+    return {
+        days: Math.floor(totalMinutes / (60 * 24)),
+        hours: Math.floor((totalMinutes % (60 * 24)) / 60),
+        minutes: totalMinutes % 60
+    };
 }
 
 /**

@@ -1,7 +1,7 @@
 import { Clock, RotateCw } from "lucide-react";
 import { useEffect, useState, type MouseEvent } from "react";
 import { useSubmit } from "react-router-dom";
-import { RESEND_VERIFICATION_INTENT } from "../../router/actions";
+import { RESEND_VERIFICATION_INTENT } from "../../router/actions/auth";
 
 interface ResendVerificationButtonProps {
     /** Seconds the button stays blocked when it appears (60 right after a resend, 0 otherwise). */

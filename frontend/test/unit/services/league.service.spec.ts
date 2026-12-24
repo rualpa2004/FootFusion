@@ -7,7 +7,6 @@ import {
     getLeague,
     getLeagueSpanishErrorMessage,
     getMyLeagues,
-    getPlayedMatchdays,
     joinLeague,
     renameLeague
 } from '../../../src/services/league.service';
@@ -61,12 +60,6 @@ describe('league requests', () => {
         await renameLeague(5, 'Nuevo nombre');
 
         expect(apiRequest).toHaveBeenCalledWith('/leagues/5/name', {method: 'PATCH', body: JSON.stringify({name: 'Nuevo nombre'})});
-    });
-
-    it('has no played matchdays until the scoring branch exists', async () => {
-        // Expected: an empty list and no request to the backend.
-        await expect(getPlayedMatchdays(5)).resolves.toEqual([]);
-        expect(apiRequest).not.toHaveBeenCalled();
     });
 });
 

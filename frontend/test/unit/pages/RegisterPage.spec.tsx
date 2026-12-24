@@ -6,6 +6,7 @@ import { RegisterPage } from '../../../src/pages/RegisterPage';
 import { renderWithRouter } from '../../helpers/render-with-router';
 
 vi.mock('../../../src/services/auth.service', () => ({
+    rememberSession: vi.fn(),
     signInWithGoogle: vi.fn()
 }));
 

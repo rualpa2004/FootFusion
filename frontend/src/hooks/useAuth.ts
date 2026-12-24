@@ -1,5 +1,5 @@
 import { useRouteLoaderData } from "react-router-dom";
-import type { protectedLoader } from "../router/loaders";
+import type { protectedLoader } from "../router/loaders/auth";
 import { PROTECTED_ROUTE_ID } from "../router/route-ids";
 
 /** Authenticated user's profile, loaded by protectedLoader. Only usable inside protected routes. */

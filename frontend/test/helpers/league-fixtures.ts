@@ -33,6 +33,7 @@ export function member(userId: number, totalPoints: number, overrides: Partial<L
         userId,
         userName: `Manager ${userId}`,
         totalPoints,
+        livePoints: 0,
         ...overrides
     };
 }

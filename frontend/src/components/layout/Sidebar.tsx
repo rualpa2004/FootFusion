@@ -1,8 +1,7 @@
 import { ArrowLeftRight, Calendar, ChartColumn, LayoutDashboard, Shirt, Trophy, type LucideIcon } from "lucide-react";
-import { NavLink, useLocation } from "react-router-dom";
+import { Link, NavLink, useLocation } from "react-router-dom";
 import { useAuth } from "../../hooks/useAuth";
 import { useManagerSummary } from "../../hooks/useManagerSummary";
-import { formatNumber } from "../../utils/format";
 import { hasProfilePage } from "../../utils/profile";
 import { BrandLogo } from "../BrandLogo";
 import { UserAvatar } from "../UserAvatar";
@@ -33,6 +32,10 @@ const NAV_ITEMS: NavItem[] = [
 const ITEM_BASE_CLASSES = 'flex items-center gap-3 rounded-lg px-4 py-3 text-sm';
 const USER_BLOCK_CLASSES = '-m-1.5 flex min-w-0 flex-1 items-center gap-2.5 rounded-lg p-1.5';
 
+function leaguesCountLabel(count: number): string {
+    return count === 1 ? '1 liga' : `${count} ligas`;
+}
+
 export function Sidebar() {
     const {profile} = useAuth();
     const summary = useManagerSummary();
@@ -45,14 +48,21 @@ export function Sidebar() {
             <UserAvatar name={profile.name} photoUrl={profile.profilePhoto}/>
             <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                 <span className="truncate text-sm font-semibold text-white">{profile.name}</span>
-                <span className="text-[11px] text-primary">Puesto #{formatNumber(summary.globalRank)}</span>
+                {summary && <span className="text-[11px] text-primary">{leaguesCountLabel(summary.leaguesCount)}</span>}
             </div>
         </>
     );
 
     return (
         <aside className="hidden w-[220px] shrink-0 flex-col gap-8 border-r border-line bg-surface p-6 lg:flex">
-            <BrandLogo variant="circle" showName/>
+            {/* The brand leads to the public page with the global stats, also with the session open */}
+            <Link
+                to="/"
+                title="Ir a la página pública de FootFusion"
+                className="-m-1.5 self-start rounded-lg p-1.5 outline-none focus-visible:outline-2 focus-visible:outline-primary"
+            >
+                <BrandLogo variant="circle" showName/>
+            </Link>
 
             <nav className="flex flex-col gap-2">
                 {NAV_ITEMS.map(({label, icon: Icon, to}) => to ? (

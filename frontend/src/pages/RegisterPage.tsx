@@ -10,7 +10,7 @@ import { PasswordRequirements } from "../components/form/PasswordRequirements";
 import { SubmitButton } from "../components/form/SubmitButton";
 import { TextInput } from "../components/form/TextInput";
 import { MANAGER_NAME_HINT, MANAGER_NAME_MAX_LENGTH } from "../config/user.constants";
-import type { registerAction } from "../router/actions";
+import type { registerAction } from "../router/actions/auth";
 
 export function RegisterPage() {
     // Kept in state only to update the requirements list while typing; the form still sends it by its name

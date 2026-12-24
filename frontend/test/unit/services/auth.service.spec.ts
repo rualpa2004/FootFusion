@@ -1,10 +1,13 @@
 import { FirebaseError } from 'firebase/app';
 import {
+    browserLocalPersistence,
+    browserSessionPersistence,
     createUserWithEmailAndPassword,
     deleteUser,
     sendEmailVerification,
     sendPasswordResetEmail,
     signInWithEmailAndPassword,
+    setPersistence,
     signInWithPopup,
     signOut,
     type User,
@@ -24,6 +27,7 @@ import {
     login,
     logout,
     register,
+    rememberSession,
     resendVerificationEmail,
     sendPasswordChangeEmail,
     signInWithGoogle,
@@ -33,6 +37,9 @@ import {
 
 // Firebase Authentication is replaced by test doubles: no real accounts are created.
 vi.mock('firebase/auth', () => ({
+    browserLocalPersistence: {type: 'LOCAL'},
+    browserSessionPersistence: {type: 'SESSION'},
+    setPersistence: vi.fn(),
     createUserWithEmailAndPassword: vi.fn(),
     deleteUser: vi.fn(),
     sendEmailVerification: vi.fn(),
@@ -150,6 +157,18 @@ describe('auth.service', () => {
 
             await expect(register('ApexManager', 'apex@example.com', 'secret123')).rejects.toThrow();
             expect(console.error).toHaveBeenCalledWith('Authentication request failed', firebaseError);
+        });
+    });
+
+    describe('rememberSession', () => {
+        it.each([
+            [true, 'keeps the session in the browser storage', browserLocalPersistence],
+            [false, 'keeps the session only in the tab', browserSessionPersistence]
+        ])('with %s %s', async (remember, _description, persistence) => {
+            // Expected: setPersistence(auth, local) for true and setPersistence(auth, session) for false.
+            await rememberSession(remember);
+
+            expect(setPersistence).toHaveBeenCalledWith(mockAuth, persistence);
         });
     });
 

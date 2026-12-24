@@ -2,7 +2,7 @@ import { Calendar, Check, CircleCheck, Mail, Pencil, User } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useFetcher } from "react-router-dom";
 import { MANAGER_NAME_HINT, MANAGER_NAME_MAX_LENGTH } from "../../config/user.constants";
-import { RENAME_INTENT, type ProfileActionResult, type profileAction } from "../../router/profile-actions";
+import { RENAME_INTENT, type ProfileActionResult, type profileAction } from "../../router/actions/profile";
 import type { UserProfile } from "../../services/auth.service";
 import { formatMonthYear } from "../../utils/format";
 import { FormAlert } from "../form/FormAlert";
