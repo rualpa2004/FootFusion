@@ -93,7 +93,8 @@ export class PlayerRecordDTO {
     matchday: number | null;
 }
 
-// Starter picked by the most teams on the last closed matchday of their league, as a percentage of those teams.
+// Starter in the most leagues on their last closed matchday, as a percentage of the leagues that closed some matchday (a
+// player belongs to one team of each league, so a percentage of the teams would always be low).
 // matchday: the most recent of those matchdays.
 export class MostPickedDTO {
     externalPlayerId: number;
@@ -109,9 +110,12 @@ export class RecordsDTO {
     mostPicked: MostPickedDTO | null;
 }
 
-// formPlayers, teamOfTheMatchday and leaders depend on the competition filter; the rest is always global
+// formPlayers, teamOfTheMatchday and leaders depend on the competition filter; the rest is always global.
+// clockOffsetMs: how far back the game is from the real date, for the countdown of the browser. It is the offset and not
+// the current date of the game because that would be up to 10 minutes old in a cached response.
 export class PublicStatsDTO {
     generatedAt: Date;
+    clockOffsetMs: number;
     competitionId: number | null;
     competitions: PublicCompetitionDTO[];
     counters: PublicCountersDTO;

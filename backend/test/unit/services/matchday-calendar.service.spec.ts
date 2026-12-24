@@ -103,8 +103,14 @@ describe('MatchdayCalendarService', () => {
 
     beforeEach(() => {
         findMatchDates = jest.fn().mockResolvedValue([at('2025-08-15T19:00:00Z'), at('2025-08-27T19:00:00Z')]);
-        const clock = {now: () => at('2025-08-20T10:00:00Z')};
+        const clock = {now: () => at('2025-08-20T10:00:00Z'), offsetMs: 1000};
         service = new MatchdayCalendarService({findMatchDates} as never, clock as never);
+    });
+
+    it('gives the moment and the offset of the simulated clock', () => {
+        // Expected: both values as the clock has them.
+        expect(service.now()).toEqual(at('2025-08-20T10:00:00Z'));
+        expect(service.clockOffsetMs).toBe(1000);
     });
 
     it('reads the calendar of a combination of competitions once', async () => {

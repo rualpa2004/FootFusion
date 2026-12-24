@@ -87,6 +87,7 @@ export class PublicStatsService {
 
         return {
             generatedAt: new Date(),
+            clockOffsetMs: this.matchdayCalendarService.clockOffsetMs,
             competitionId: filter,
             // Sorted by name, as they are read
             competitions: competitions.map(({id, name, logo}): PublicCompetitionDTO => ({id, name, logo})),
@@ -252,12 +253,11 @@ export class PublicStatsService {
     }
 
     private async mostPicked(context: StatsContext): Promise<MostPickedDTO | null> {
-        const [row, teams, leagues] = await Promise.all([
+        const [row, leagues] = await Promise.all([
             this.publicStatsRepository.findMostPicked(),
-            this.publicStatsRepository.countTeamsOnLastClosedMatchday(),
             this.publicStatsRepository.findClosedLeagues()
         ]);
-        if (!row || teams === 0) return null;
+        if (!row || leagues.length === 0) return null;
 
         const numbers = await Promise.all(leagues.map((league) =>
             this.globalNumber(league.competitionIds, league.lastClosedMatchday, context.calendar)
@@ -268,7 +268,7 @@ export class PublicStatsService {
             externalPlayerId: row.externalPlayerId,
             name: cards.get(row.externalPlayerId)?.name ?? '',
             matchday: known.length > 0 ? Math.max(...known) : null,
-            percentage: Math.round(row.picks / teams * 100)
+            percentage: Math.round(row.leagues / leagues.length * 100)
         };
     }
 

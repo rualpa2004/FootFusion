@@ -28,6 +28,7 @@ const GLOBAL = [8, 15, 22, 29].map((day, index) => ({
 // A league of LaLiga only started on the second global week, so its matchdays 1 and 2 are the global 2 and 3
 const LEAGUE_CALENDAR = [GLOBAL[1], GLOBAL[2]].map((matchday, index) => ({...matchday, number: index + 1}));
 const NOW = at('2025-11-26T12:00:00Z');
+const CLOCK_OFFSET_MS = 365 * 24 * 60 * 60 * 1000;
 
 const match = (externalId: number, matchday: number, competitionId: number, statsSynced = true) =>
     ({externalId, date: GLOBAL[matchday - 1].locksAt, competitionId, statsSynced});
@@ -60,7 +61,7 @@ describe('PublicStatsService', () => {
     let matches: ReturnType<typeof match>[];
     let sportsData: Record<string, jest.Mock>;
     let repository: Record<string, jest.Mock>;
-    let calendar: {getCalendar: jest.Mock; now: jest.Mock};
+    let calendar: {getCalendar: jest.Mock; now: jest.Mock; clockOffsetMs: number};
 
     // All initial settings for tests
     beforeEach(() => {
@@ -94,8 +95,7 @@ describe('PublicStatsService', () => {
             findBestPlayerScore: jest.fn((captain: boolean) => Promise.resolve(captain
                 ? {points: 36, externalPlayerId: 42, leagueId: 5, matchday: 2}
                 : {points: 24, externalPlayerId: 41, leagueId: 5, matchday: 1})),
-            findMostPicked: jest.fn().mockResolvedValue({externalPlayerId: 41, picks: 3}),
-            countTeamsOnLastClosedMatchday: jest.fn().mockResolvedValue(4),
+            findMostPicked: jest.fn().mockResolvedValue({externalPlayerId: 41, leagues: 1}),
             findLeagueCompetitionIds: jest.fn().mockResolvedValue([LALIGA]),
             findClosedLeagues: jest.fn().mockResolvedValue([
                 {competitionIds: [LALIGA], lastClosedMatchday: 2},
@@ -104,7 +104,8 @@ describe('PublicStatsService', () => {
         };
         calendar = {
             getCalendar: jest.fn((ids: number[]) => Promise.resolve(ids.length === 1 ? LEAGUE_CALENDAR : GLOBAL)),
-            now: jest.fn().mockReturnValue(NOW)
+            now: jest.fn().mockReturnValue(NOW),
+            clockOffsetMs: CLOCK_OFFSET_MS
         };
         service = new PublicStatsService(sportsData as never, repository as never, calendar as never);
     });
@@ -116,6 +117,13 @@ describe('PublicStatsService', () => {
         expect(result.competitionId).toBeNull();
         expect(result.counters).toEqual({managers: 12, leagues: 3, teams: 10, competitions: 2, matchesWithStats: 4});
         expect(sportsData.countMatchesWithStats).toHaveBeenCalledWith([CHAMPIONS, LALIGA], NOW);
+    });
+
+    it('gives the offset of the clock of the game for the countdown', async () => {
+        // Expected: the offset of the simulated clock, in milliseconds.
+        const {clockOffsetMs} = await service.getStats();
+
+        expect(clockOffsetMs).toBe(CLOCK_OFFSET_MS);
     });
 
     it('lists every competition for the filter, also when one is chosen', async () => {
@@ -183,14 +191,14 @@ describe('PublicStatsService', () => {
 
     it('gives the records with the matchday of their league moved to the global calendar', async () => {
         // Expected: league matchday 1 is the global 2 and league matchday 2 the global 3; the most picked was a starter in
-        // 3 of 4 teams, on the most recent of the last closed matchdays (global 3).
+        // 1 of the 2 leagues, on the most recent of the last closed matchdays (global 3).
         const {records} = await service.getStats();
 
         expect(records).toEqual({
             bestTeamMatchday: 87,
             bestPlayerMatchday: {points: 24, externalPlayerId: 41, name: 'Player 41', matchday: 2},
             bestCaptainMatchday: {points: 36, externalPlayerId: 42, name: 'Player 42', matchday: 3},
-            mostPicked: {externalPlayerId: 41, name: 'Player 41', matchday: 3, percentage: 75}
+            mostPicked: {externalPlayerId: 41, name: 'Player 41', matchday: 3, percentage: 50}
         });
     });
 

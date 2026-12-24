@@ -24,6 +24,7 @@ describe('SimulatedClockService', () => {
         const clock = new SimulatedClockService(config('10') as never);
 
         expect(clock.now()).toEqual(new Date('2026-11-06T12:00:00Z'));
+        expect(clock.offsetMs).toBe(10 * 24 * 60 * 60 * 1000);
     });
 
     it('ignores an invalid offset', () => {

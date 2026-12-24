@@ -18,6 +18,10 @@ export class MatchdayCalendarService {
         return this.clock.now();
     }
 
+    get clockOffsetMs(): number {
+        return this.clock.offsetMs;
+    }
+
     async getCalendar(competitionIds: number[]): Promise<Matchday[]> {
         const key = [...new Set(competitionIds)].sort((a, b) => a - b).join(',');
         const cached = this.cache.get(key);
