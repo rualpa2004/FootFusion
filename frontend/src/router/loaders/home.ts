@@ -82,7 +82,7 @@ async function summarize(league: MyLeague): Promise<HomeLeague> {
         current,
         next,
         // The lineup without matchday is the one of the next matchday; it only counts when it is that one
-        nextStarters: lineup && next && lineup.matchday.number === next.number ? lineup.players.length : null
+        nextStarters: next && lineup?.matchday.number === next.number ? lineup.players.length : null
     };
 }
 

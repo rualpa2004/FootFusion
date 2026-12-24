@@ -120,7 +120,7 @@ export function LoginPage() {
                             onChange={(event) => setRemember(event.currentTarget.checked)}
                             className="size-4 accent-primary"
                         />
-                        Recordarme
+                        <span>Recordarme</span>
                     </label>
                     {/* TODO: password recovery. In the future this will call sendPasswordResetEmail(auth, email)
                         from Firebase, probably from a dedicated /forgot-password route with its own action. */}

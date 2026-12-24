@@ -64,7 +64,7 @@ export async function leagueDetailLoader({params, request}: LoaderFunctionArgs) 
         const [league, scores] = await Promise.all([getLeague(leagueId), findMatchdayScores(leagueId, requestedMatchday)]);
         const matchdays = startedMatchdays(scores?.matchdays ?? []);
         // A matchday is shown only when it was asked for and has started; otherwise, the season total
-        const selected = scores && scores.matchday.number === requestedMatchday && hasStarted(scores.matchday) ? scores : null;
+        const selected = scores?.matchday.number === requestedMatchday && hasStarted(scores.matchday) ? scores : null;
         // The "Alineación" item of the menu opens the lineup of this league from now on
         rememberLastLeague(leagueId);
         return {league, matchdays, scores, selected, loadedAt: new Date().toISOString()};

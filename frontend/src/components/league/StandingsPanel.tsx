@@ -171,11 +171,12 @@ function MatchdayTable({standings, matchday, final}: Readonly<{standings: Matchd
             <tbody>
                 {standings.map((standing) => {
                     const scores = standing.hasLineup && standing.complete;
+                    const teamPath = standing.isCurrentUser ? 'team' : `teams/${standing.teamId}`;
                     return (
                         <tr key={standing.teamId} aria-current={standing.isCurrentUser ? 'true' : undefined} className={rowClasses(standing.isCurrentUser)}>
                             <td className={positionClasses(standing.position)}>#{standing.position}</td>
                             <ManagerCell
-                                to={`${standing.isCurrentUser ? 'team' : `teams/${standing.teamId}`}?${MATCHDAY_PARAM}=${matchday}`}
+                                to={`${teamPath}?${MATCHDAY_PARAM}=${matchday}`}
                                 userName={standing.userName}
                                 teamName={standing.hasLineup && !standing.complete ? `${standing.teamName} · ${standing.startersCount} de 11 titulares` : standing.teamName}
                                 isCurrentUser={standing.isCurrentUser}

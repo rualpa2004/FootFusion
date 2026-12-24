@@ -33,7 +33,7 @@ function playedDraft(team: TeamMatchdayScore | undefined): LineupDraft {
 
 function StateChip({team, scores, loadedAt}: Readonly<{team: TeamMatchdayScore | undefined; scores: MatchdayScores; loadedAt: string}>) {
     const base = 'flex items-center gap-1.5 rounded-md px-2.5 py-1 text-[11px] font-extrabold tracking-wide';
-    if (!team || !team.complete) {
+    if (!team?.complete) {
         return <span className={`${base} bg-warning/10 text-warning`}><AlertCircle className="size-3.5" aria-hidden/>{team ? 'INCOMPLETA' : 'SIN ALINEACIÓN'}</span>;
     }
     if (scores.final) {

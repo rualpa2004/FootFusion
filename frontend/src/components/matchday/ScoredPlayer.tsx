@@ -1,4 +1,5 @@
 import { UserRound } from "lucide-react";
+import { useId } from "react";
 import type { PositionGroup } from "../../config/league.constants";
 import type { StarterScore } from "../../services/matchday.service";
 import { formatPoints as signedPoints } from "../../utils/format";
@@ -23,9 +24,10 @@ interface ScoredPlayerProps {
     factor: number | null;
 }
 
-function Detail({starter, factor}: Readonly<{starter: StarterScore; factor: number | null}>) {
+function Detail({id, starter, factor}: Readonly<{id: string; starter: StarterScore; factor: number | null}>) {
     return (
         <span
+            id={id}
             role="tooltip"
             className="pointer-events-none absolute top-0 left-[88px] z-20 hidden w-52 flex-col gap-0.5 rounded-lg border border-line-strong bg-surface p-3 text-left text-[11.5px] leading-[1.55] text-muted shadow-[0_16px_32px_rgba(0,0,0,.5)] group-hover:flex group-focus-visible:flex"
         >
@@ -40,6 +42,8 @@ function Detail({starter, factor}: Readonly<{starter: StarterScore; factor: numb
 
 /** A starter of a played matchday: photo with crest and captain mark, name, points and, on hover or focus, the detail. */
 export function ScoredPlayer({position, starter, factor}: Readonly<ScoredPlayerProps>) {
+    const detailId = useId();
+
     if (!starter) {
         return (
             <div className="flex w-[84px] flex-col items-center gap-1 p-1 text-center">
@@ -53,8 +57,14 @@ export function ScoredPlayer({position, starter, factor}: Readonly<ScoredPlayerP
     const ring = POSITION_COLORS[starter.positionGroup ?? position];
     const label = `${starter.name}: ${signedPoints(starter.points)} puntos${starter.captain ? ', capitán' : ''}`;
 
+    // A button, so the detail can also be reached with the keyboard
     return (
-        <div tabIndex={0} aria-label={label} className="group relative flex w-[84px] flex-col items-center gap-1 rounded-lg p-1 text-center outline-none focus-visible:outline-2 focus-visible:outline-primary">
+        <button
+            type="button"
+            aria-label={label}
+            aria-describedby={detailId}
+            className="group relative flex w-[84px] flex-col items-center gap-1 rounded-lg p-1 text-center outline-none focus-visible:outline-2 focus-visible:outline-primary"
+        >
             <span className={`relative flex size-14 items-center justify-center rounded-full border-2 bg-surface ${ring}`}>
                 {starter.photo
                     ? <img src={starter.photo} alt="" className="size-full rounded-full object-cover"/>
@@ -78,7 +88,7 @@ export function ScoredPlayer({position, starter, factor}: Readonly<ScoredPlayerP
                     </span>
                 )}
             </span>
-            <Detail starter={starter} factor={factor}/>
-        </div>
+            <Detail id={detailId} starter={starter} factor={factor}/>
+        </button>
     );
 }
