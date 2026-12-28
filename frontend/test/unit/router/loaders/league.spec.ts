@@ -9,7 +9,7 @@ import { peekPendingJoinCode, savePendingJoinCode } from '../../../../src/router
 import { ApiError } from '../../../../src/services/api.client';
 import { getLeague, getMyLeagues } from '../../../../src/services/league.service';
 import { getMatchdayScores } from '../../../../src/services/matchday.service';
-import { LEAGUE_DETAIL, MY_LEAGUE } from '../../../helpers/league-fixtures';
+import { LEAGUE_DETAIL, LEAGUE_OVERVIEW, MY_LEAGUE } from '../../../helpers/league-fixtures';
 import { FINAL_SCORES, LEAGUE_MATCHDAYS, LIVE_SCORES } from '../../../helpers/matchday-fixtures';
 import { MATCHDAY_11, MATCHDAY_12 } from '../../../helpers/team-fixtures';
 
@@ -52,14 +52,20 @@ describe('joinLinkLoader', () => {
 });
 
 describe('leaguesLoader', () => {
-    it('returns the leagues and consumes the pending join code', async () => {
-        // Expected: {leagues, pendingJoinCode: "A7KQ2M"} and the code no longer stored.
+    beforeEach(() => {
+        vi.mocked(getLeague).mockResolvedValue(LEAGUE_DETAIL);
+    });
+
+    it('returns the leagues with their rules and consumes the pending join code', async () => {
+        // Expected: the league with the code and the rules of its detail, pendingJoinCode "A7KQ2M" and the code no
+        // longer stored.
         vi.mocked(getMyLeagues).mockResolvedValue([MY_LEAGUE]);
         savePendingJoinCode('A7KQ2M');
 
         await expect(leaguesLoader(loaderArgs('http://localhost/leagues'))).resolves.toEqual({
-            leagues: [MY_LEAGUE], pendingJoinCode: 'A7KQ2M', openJoin: false
+            leagues: [LEAGUE_OVERVIEW], pendingJoinCode: 'A7KQ2M', openJoin: false
         });
+        expect(getLeague).toHaveBeenCalledWith(5);
         expect(peekPendingJoinCode()).toBeNull();
     });
 
@@ -75,6 +81,18 @@ describe('leaguesLoader', () => {
     it('keeps the pending join code when the leagues cannot be loaded', async () => {
         // Expected: the error propagated and the code still stored for after the login.
         vi.mocked(getMyLeagues).mockRejectedValue(new ApiError(401, 'Unauthorized'));
+        savePendingJoinCode('A7KQ2M');
+
+        await expect(leaguesLoader(loaderArgs('http://localhost/leagues'))).rejects.toThrow('Unauthorized');
+        expect(peekPendingJoinCode()).toBe('A7KQ2M');
+    });
+});
+
+describe('leaguesLoader when the detail of a league fails', () => {
+    it('keeps the pending join code', async () => {
+        // Expected: the error propagated and the code still stored.
+        vi.mocked(getMyLeagues).mockResolvedValue([MY_LEAGUE]);
+        vi.mocked(getLeague).mockRejectedValue(new ApiError(401, 'Unauthorized'));
         savePendingJoinCode('A7KQ2M');
 
         await expect(leaguesLoader(loaderArgs('http://localhost/leagues'))).rejects.toThrow('Unauthorized');

@@ -44,7 +44,7 @@ describe('homeLoader', () => {
         expect(live).toBe(true);
     });
 
-    it('puts the leagues with provisional points first', async () => {
+    it('puts the leagues with provisional points before the ones with everything closed', async () => {
         // Expected: league 6 (matchday being played) before league 5 (closed matchday) and the page live.
         vi.mocked(getMyLeagues).mockResolvedValue([MY_LEAGUE, {...MY_LEAGUE, id: 6}]);
         vi.mocked(getMatchdayScores).mockImplementation(async (leagueId) => leagueId === 6 ? LIVE_SCORES : FINAL_SCORES);
@@ -53,6 +53,34 @@ describe('homeLoader', () => {
 
         expect(leagues.map((league) => league.id)).toEqual([6, 5]);
         expect(live).toBe(true);
+    });
+
+    it('puts the incomplete lineups first, by the time they lock', async () => {
+        // Expected: 8 and 7 (incomplete, 8 locks one day before), 5 (complete and live) and 6 (complete and closed).
+        const incomplete = {...MY_LINEUP, players: MY_LINEUP.players.slice(0, 9)};
+        const earlier = {...MATCHDAY_13, locksAt: '2025-11-24T17:45:00.000Z'};
+        vi.mocked(getMyLeagues).mockResolvedValue([6, 5, 7, 8].map((id) => ({...MY_LEAGUE, id})));
+        vi.mocked(getLineup).mockImplementation(async (leagueId) => leagueId >= 7 ? incomplete : MY_LINEUP);
+        vi.mocked(getMatchdayScores).mockImplementation(async (leagueId) => {
+            if (leagueId === 5) return LIVE_SCORES;
+            return leagueId === 8 ? {...FINAL_SCORES, matchdays: [earlier]} : FINAL_SCORES;
+        });
+
+        const {leagues} = await homeLoader();
+
+        expect(leagues.map((league) => league.id)).toEqual([8, 7, 5, 6]);
+    });
+
+    it('orders the leagues with nothing pending by their next lock, the ones without it last', async () => {
+        // Expected: 7 (locks one day before), 6 and 5 (its season has no more matchdays).
+        const earlier = {...MATCHDAY_13, locksAt: '2025-11-24T17:45:00.000Z'};
+        const matchdaysOf: Record<number, typeof FINAL_SCORES.matchdays> = {5: [], 6: [MATCHDAY_13], 7: [earlier]};
+        vi.mocked(getMyLeagues).mockResolvedValue([5, 6, 7].map((id) => ({...MY_LEAGUE, id})));
+        vi.mocked(getMatchdayScores).mockImplementation(async (leagueId) => ({...FINAL_SCORES, matchdays: matchdaysOf[leagueId]}));
+
+        const {leagues} = await homeLoader();
+
+        expect(leagues.map((league) => league.id)).toEqual([7, 6, 5]);
     });
 
     it('shows a league whose competitions have no calendar without matchday data', async () => {

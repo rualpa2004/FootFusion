@@ -43,7 +43,7 @@ export function LeaguesPage() {
 
     return (
         <>
-            <PageHeader title="Ligas" subtitle="Compite con tus amigos en ligas privadas"/>
+            <PageHeader title="Ligas" subtitle="Organiza tus ligas e invita a tus amigos"/>
 
             {leagues.length > 0 ? (
                 <>

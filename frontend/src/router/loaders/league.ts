@@ -1,6 +1,6 @@
 import { data, redirect, type LoaderFunctionArgs } from "react-router-dom";
 import { ApiError } from "../../services/api.client";
-import { getCompetitions, getLeague, getMyLeagues } from "../../services/league.service";
+import { getCompetitions, getLeague, getMyLeagues, type LeagueDetail, type MyLeague } from "../../services/league.service";
 import { getMatchdayScores, NO_MATCHDAYS_MESSAGE, type MatchdayScores } from "../../services/matchday.service";
 import { hasStarted, startedMatchdays } from "../../utils/matchday";
 import { rememberLastLeague } from "../last-league";
@@ -12,8 +12,18 @@ export const MATCHDAY_PARAM = 'jornada';
 /** URL parameter that opens the join dialog of the leagues page (/leagues?unirse=1), used by the home page. */
 export const JOIN_PARAM = 'unirse';
 
+// A league of the user with its main rules and the code to invite others, for the leagues page.
+export type LeagueOverview = MyLeague & Pick<LeagueDetail, 'joinCode' | 'captainEnabled' | 'multipliers' | 'pointReward'>;
+
+// The list of leagues does not bring the rules nor the code: they come from the detail of each league.
+async function withRules(league: MyLeague): Promise<LeagueOverview> {
+    const {joinCode, captainEnabled, multipliers, pointReward} = await getLeague(league.id);
+    return {...league, joinCode, captainEnabled, multipliers, pointReward};
+}
+
+// Loader of LeaguesPage. The pending join code is consumed last, so it is kept when a request fails.
 export async function leaguesLoader({request}: LoaderFunctionArgs) {
-    const leagues = await getMyLeagues();
+    const leagues = await Promise.all((await getMyLeagues()).map(withRules));
     const pendingJoinCode = consumePendingJoinCode();
     const openJoin = new URL(request.url).searchParams.has(JOIN_PARAM);
     return {leagues, pendingJoinCode, openJoin};
