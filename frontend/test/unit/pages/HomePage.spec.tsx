@@ -80,12 +80,50 @@ describe('HomePage', () => {
     });
 
     it('warns about an incomplete lineup for the next matchday', async () => {
-        // Expected: "alineación incompleta (9 de 11)" and a link to complete it.
+        // Expected: "incompleta (9 de 11)" in the card and the notice of a single lineup, both with the link to it.
         renderPage([homeLeague({nextStarters: 9})]);
 
         const card = await screen.findByRole('article', {name: 'Liga de la Facultad'});
-        expect(card).toHaveTextContent('alineación incompleta (9 de 11)');
+        expect(card).toHaveTextContent('Jornada 13 · incompleta (9 de 11)');
         expect(within(card).getByRole('link', {name: /Completar alineación/})).toHaveAttribute('href', '/leagues/5/team');
+        const notice = screen.getByRole('region', {name: 'Alineaciones pendientes'});
+        expect(notice).toHaveTextContent('Te falta 1 alineación por completar');
+        expect(notice).toHaveTextContent('La de Liga de la Facultad cierra el martes 25/11 a las 18:45.');
+        expect(within(notice).getByRole('link', {name: /Completar alineación/})).toHaveAttribute('href', '/leagues/5/team');
+    });
+
+    it('names only the first lineup to lock when several are incomplete', async () => {
+        // Expected: 2 incomplete lineups (the third league is complete) and the link to the first one.
+        renderPage([
+            homeLeague({id: 6, name: 'Amigos del barrio', nextStarters: 10}),
+            homeLeague({nextStarters: 9}),
+            homeLeague({id: 7, name: 'Euro Masters'})
+        ]);
+
+        const notice = await screen.findByRole('region', {name: 'Alineaciones pendientes'});
+        expect(notice).toHaveTextContent('Te faltan 2 alineaciones por completar');
+        expect(notice).toHaveTextContent('La primera en cerrar es la de Amigos del barrio, el martes 25/11 a las 18:45.');
+        expect(notice).not.toHaveTextContent('Liga de la Facultad');
+        expect(within(notice).getByRole('link', {name: /Completar la primera/})).toHaveAttribute('href', '/leagues/6/team');
+        expect(screen.getByText('Así va tu jornada')).toBeInTheDocument();
+    });
+
+    it('says that everything is ready when every lineup is complete', async () => {
+        // Expected: the subtitle, no notice and no links to create or join a league (they are in the leagues page).
+        renderPage([homeLeague()]);
+
+        expect(await screen.findByText('Todo listo para tus próximas jornadas')).toBeInTheDocument();
+        expect(screen.queryByRole('region', {name: 'Alineaciones pendientes'})).not.toBeInTheDocument();
+        expect(screen.queryByRole('link', {name: /Crear liga/})).not.toBeInTheDocument();
+        expect(screen.queryByRole('link', {name: /Unirse con código/})).not.toBeInTheDocument();
+    });
+
+    it('does not say that everything is ready when a league has no next matchday', async () => {
+        // Expected: the general subtitle and no notice.
+        renderPage([homeLeague(), homeLeague({id: 6, name: 'Euro Masters', next: null, nextStarters: null})]);
+
+        expect(await screen.findByText('Así va tu jornada')).toBeInTheDocument();
+        expect(screen.queryByRole('region', {name: 'Alineaciones pendientes'})).not.toBeInTheDocument();
     });
 
     it('shows a league that has not started yet', async () => {

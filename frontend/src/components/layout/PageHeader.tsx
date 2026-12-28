@@ -8,7 +8,7 @@ interface PageHeaderProps {
     titleAside?: ReactNode;
     /**
      * Matchday control next to the quick actions, only in the pages that depend on a matchday (e.g. the matchday
-     * selector of the lineup). The other pages (home, leagues) show none.
+     * selector of the lineup or the update time of the home page during a live matchday). The other pages show none.
      */
     gameweek?: ReactNode;
 }

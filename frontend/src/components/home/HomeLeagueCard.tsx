@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { LINEUP_SIZE } from "../../config/lineup.constants";
 import { MATCHDAY_PARAM } from "../../router/loaders/league";
-import type { HomeLeague } from "../../router/loaders/home";
+import { hasIncompleteLineup, hasProvisionalPoints, type HomeLeague } from "../../router/loaders/home";
 import { formatMatchdayTime, formatMillions, formatNumber, formatPoints, formatPointsDelta, formatRank, formatReward } from "../../utils/format";
 import { PRIMARY_BUTTON_CLASSES, SECONDARY_BUTTON_CLASSES } from "../form/button-styles";
 
@@ -65,14 +65,20 @@ function matchdayNote(league: HomeLeague): string {
     return current.reward === null ? '' : formatReward(current.reward);
 }
 
+// The border says why the league goes first: yellow for an incomplete lineup, red for provisional points.
+function borderClasses(league: HomeLeague): string {
+    if (hasIncompleteLineup(league)) return 'border-warning/45';
+    return hasProvisionalPoints(league) ? 'border-danger/35' : 'border-line';
+}
+
 /** Summary of one of the user's leagues: position, points, last matchday and the next lineup lock. */
 export function HomeLeagueCard({league}: Readonly<{league: HomeLeague}>) {
     const {current, next, nextStarters} = league;
-    const provisional = current !== null && !current.final;
-    const nextIncomplete = nextStarters !== null && nextStarters < LINEUP_SIZE;
+    const provisional = hasProvisionalPoints(league);
+    const nextIncomplete = hasIncompleteLineup(league);
 
     return (
-        <article className={`flex flex-col gap-4 rounded-2xl border bg-surface p-5 ${provisional ? 'border-danger/35' : 'border-line'}`} aria-labelledby={`home-league-${league.id}`}>
+        <article className={`flex flex-col gap-4 rounded-2xl border bg-surface p-5 ${borderClasses(league)}`} aria-labelledby={`home-league-${league.id}`}>
             <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                     <h2 id={`home-league-${league.id}`} className="truncate font-display text-lg font-extrabold text-white">{league.name}</h2>
@@ -101,10 +107,10 @@ export function HomeLeagueCard({league}: Readonly<{league: HomeLeague}>) {
             </div>
 
             {next && (
-                <p className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-background px-3 py-2.5 text-[12.5px]">
+                <p className={`flex flex-wrap items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-[12.5px] ${nextIncomplete ? 'bg-warning/8' : 'bg-background'}`}>
                     <span className="flex items-center gap-2 text-muted">
                         {nextIncomplete
-                            ? <><AlertCircle className="size-4 text-warning" aria-hidden/>Jornada {next.number} · <span className="font-bold text-warning">alineación incompleta ({nextStarters} de {LINEUP_SIZE})</span></>
+                            ? <><AlertCircle className="size-4 text-warning" aria-hidden/>Jornada {next.number} · <span className="font-bold text-warning">incompleta ({nextStarters} de {LINEUP_SIZE})</span></>
                             : <><Clock className="size-4 text-warning" aria-hidden/>Jornada {next.number} · cierre de alineaciones</>}
                     </span>
                     <b className="text-white">{formatMatchdayTime(next.locksAt)}</b>

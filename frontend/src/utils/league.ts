@@ -31,6 +31,16 @@ export function formatScoringValue(setting: ScoringSetting, value: number): stri
     return setting === 'minutesMaxPoints' ? `hasta ${value}` : formatSignedPoints(value);
 }
 
+// Free places of a league, for the text under the invitation buttons.
+export function freePlacesNote(membersCount: number, maxTeams: number): string {
+    const freePlaces = maxTeams - membersCount;
+    if (freePlaces <= 0) {
+        return 'La liga está completa.';
+    }
+    const places = freePlaces === 1 ? 'Queda 1 plaza' : `Quedan ${freePlaces} plazas`;
+    return `${places}. Comparte el código, el enlace o el QR para que se unan.`;
+}
+
 /** Invitation link of a league: opening it shows the join dialog with the code already typed. */
 export function buildInviteLink(joinCode: string, origin: string = window.location.origin): string {
     return `${origin}/leagues/join/${joinCode}`;

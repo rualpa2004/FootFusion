@@ -1,3 +1,4 @@
+import { LINEUP_SIZE } from "../../config/lineup.constants";
 import { ApiError } from "../../services/api.client";
 import { getLeague, getMyLeagues, type MyLeague } from "../../services/league.service";
 import { getMatchdayScores, type MatchdayScores } from "../../services/matchday.service";
@@ -91,9 +92,30 @@ export function hasProvisionalPoints(league: HomeLeague): boolean {
     return league.current !== null && !league.current.final;
 }
 
-/** Loader of HomePage: a summary of each league of the user, the ones with provisional points first. */
+// The lineup of the next matchday still has empty slots.
+export function hasIncompleteLineup(league: HomeLeague): boolean {
+    return league.nextStarters !== null && league.nextStarters < LINEUP_SIZE;
+}
+
+// Every league has a next matchday and its eleven starters are already saved.
+export function areLineupsReady(leagues: HomeLeague[]): boolean {
+    return leagues.length > 0 && leagues.every((league) => league.nextStarters === LINEUP_SIZE);
+}
+
+// What needs attention first: an incomplete lineup, then provisional points, then the rest.
+function attentionLevel(league: HomeLeague): number {
+    if (hasIncompleteLineup(league)) return 0;
+    return hasProvisionalPoints(league) ? 1 : 2;
+}
+
+// Time of the next lineup lock; a league without a next matchday goes after the others.
+function lockTime(league: HomeLeague): number {
+    return league.next ? new Date(league.next.locksAt).getTime() : Number.MAX_SAFE_INTEGER;
+}
+
+// Loader of HomePage: a summary of each league of the user, by what needs attention first and then by the next lock.
 export async function homeLoader() {
     const leagues = await Promise.all((await getMyLeagues()).map(summarize));
-    const ordered = [...leagues].sort((a, b) => Number(hasProvisionalPoints(b)) - Number(hasProvisionalPoints(a)));
+    const ordered = [...leagues].sort((a, b) => attentionLevel(a) - attentionLevel(b) || lockTime(a) - lockTime(b));
     return {leagues: ordered, live: ordered.some(hasProvisionalPoints), loadedAt: new Date().toISOString()};
 }

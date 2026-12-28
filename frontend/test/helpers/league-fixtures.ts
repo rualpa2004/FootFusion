@@ -1,4 +1,5 @@
 import type { PositionGroup } from '../../src/config/league.constants';
+import type { LeagueOverview } from '../../src/router/loaders/league';
 import type {
     Competition,
     JoinedLeague,
@@ -58,6 +59,15 @@ export const LEAGUE_DETAIL: LeagueDetail = {
     },
     competitions: [LA_LIGA, PREMIER],
     members: [member(2, 30), member(1, 20), member(3, 10)]
+};
+
+// MY_LEAGUE with the rules and the code of LEAGUE_DETAIL, as the leagues page receives it.
+export const LEAGUE_OVERVIEW: LeagueOverview = {
+    ...MY_LEAGUE,
+    joinCode: LEAGUE_DETAIL.joinCode,
+    captainEnabled: LEAGUE_DETAIL.captainEnabled,
+    multipliers: LEAGUE_DETAIL.multipliers,
+    pointReward: LEAGUE_DETAIL.pointReward
 };
 
 const SQUAD_SHAPE: [PositionGroup, number][] = [['GK', 1], ['DEF', 5], ['MID', 4], ['FWD', 4]];

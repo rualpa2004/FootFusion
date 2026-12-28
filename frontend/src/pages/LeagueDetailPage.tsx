@@ -11,17 +11,8 @@ import { useLiveRevalidation } from "../hooks/useLiveRevalidation";
 import type { leagueDetailLoader } from "../router/loaders/league";
 import type { MatchdayScores } from "../services/matchday.service";
 import type { Matchday } from "../services/team.service";
-import { buildStandings } from "../utils/league";
+import { buildStandings, freePlacesNote } from "../utils/league";
 import { buildMatchdayStandings, isProvisional } from "../utils/matchday";
-
-function freePlacesNote(membersCount: number, maxTeams: number): string {
-    const freePlaces = maxTeams - membersCount;
-    if (freePlaces <= 0) {
-        return 'La liga está completa.';
-    }
-    const places = freePlaces === 1 ? 'Queda 1 plaza' : `Quedan ${freePlaces} plazas`;
-    return `${places}. Comparte el código, el enlace o el QR para que se unan.`;
-}
 
 // Matchday whose provisional points are part of the total: the one being played or the last one, until it is closed.
 function pendingMatchdayOf(scores: MatchdayScores | null, matchdays: Matchday[]): Matchday | null {
