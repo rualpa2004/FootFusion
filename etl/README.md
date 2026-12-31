@@ -85,6 +85,17 @@ Los scripts se ejecutan en el orden de la tabla:
 | `link_team_competitions` | Asigna a cada equipo todas sus competiciones (`competition_ids`) a partir de las clasificaciones, sin peticiones |
 | `init_market_values` | Valor de mercado inicial (base de la posición × fuerza del equipo) y primer registro del histórico `market_values` |
 | `sync_matchday` | Estadísticas y eventos de los partidos jugados; se ejecuta a diario |
+| `sync_market_values` | Valor de mercado de cada jugador en cada día de la temporada, sin peticiones |
+
+`sync_market_values` calcula cada día solo con los partidos de los días anteriores, así que se puede guardar la temporada completa de una vez: el backend muestra el valor de su fecha (simulada). Los valores se miden con la puntuación estándar de FootFusion (`config/scoring.py`), que debe coincidir con `DEFAULT_SCORING` del backend. Si `sync_matchday` ha creado jugadores nuevos, conviene ejecutar antes `init_market_values` otra vez; los que no tengan valor inicial lo reciben en su primera convocatoria.
+
+| Opción | Efecto |
+|---|---|
+| (ninguna) | Guarda los días que faltan; los ya guardados no cambian |
+| `--dry-run` | Calcula y muestra el resumen sin guardar nada |
+| `--rebuild` | Vuelve a guardar toda la temporada, por ejemplo, después de cambiar la fórmula |
+
+La temporada completa son 1,1 millones de documentos (unos 130 MB con los índices).
 
 `repair_team_links` es de un solo uso: reconstruye desde la caché, sin peticiones, los vínculos de equipos y jugadores y las estadísticas guardadas con el emparejamiento de equipos anterior. Se ejecuta después de `link_team_competitions` y antes de `init_market_values`. Borra y vuelve a crear las estadísticas, así que conviene hacer antes una copia de seguridad de MongoDB (`mongodump`).
 

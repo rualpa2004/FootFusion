@@ -26,3 +26,8 @@ def find_all_matches():
 def unmark_match_synced(external_id):
     db = get_database()
     db.matches.update_one({"external_id": external_id}, {"$set": {"stats_synced": False}})
+
+def find_synced_matches(season):
+    """Matches of a season whose player stats were already saved."""
+    db = get_database()
+    return list(db.matches.find({"season": season, "stats_synced": True}))
